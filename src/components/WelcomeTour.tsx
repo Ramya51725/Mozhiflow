@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, Volume2, VolumeX, X } from 'lucide-react';
 import { MozhiMascot, type MascotMood } from './MozhiMascot';
 
 export const TOUR_STORAGE_KEY = 'mozhiflow_spotlight_tour_v1';
@@ -115,6 +115,8 @@ const STEPS: SpotlightStep[] = [
   }
 ];
 
+const VOICE_PREF_KEY = 'mozhiflow_tour_voice_v1';
+
 interface TargetRect {
   top: number;
   left: number;
@@ -122,25 +124,81 @@ interface TargetRect {
   height: number;
 }
 
-function speakText(text: string, lang: TourVoiceLang) {
+/**
+ * Score browser TTS voices so natural/neural/Google voices beat robotic legacy OS voices.
+ */
+function scoreVoice(v: SpeechSynthesisVoice, lang: TourVoiceLang): number {
+  const name = v.name.toLowerCase();
+  const code = v.lang.toLowerCase();
+  const matchesLang = lang === 'tamil' ? code.startsWith('ta') : code.startsWith('en');
+  if (!matchesLang) return -1;
+
+  let score = 0;
+  if (name.includes('natural')) score += 60;
+  if (name.includes('online')) score += 40;
+  if (name.includes('neural')) score += 40;
+  if (name.includes('google')) score += 35;
+  if (lang === 'english') {
+    if (name.includes('neerja') || name.includes('aria') || name.includes('jenny') || name.includes('samantha') || name.includes('ava')) score += 30;
+    if (code === 'en-in') score += 22;
+    else if (code === 'en-gb') score += 16;
+    else if (code === 'en-us') score += 12;
+  } else {
+    if (name.includes('pallavi') || name.includes('valluvar')) score += 30;
+    if (code === 'ta-in') score += 20;
+  }
+  if (name.includes('david') || name.includes('mark') || name.includes('george') || name.includes('zira')) score -= 18;
+  return score;
+}
+
+function getRankedVoices(lang: TourVoiceLang): SpeechSynthesisVoice[] {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
+  return window.speechSynthesis
+    .getVoices()
+    .map((v) => ({ v, s: scoreVoice(v, lang) }))
+    .filter((x) => x.s >= 0)
+    .sort((a, b) => b.s - a.s)
+    .map((x) => x.v);
+}
+
+function loadSavedVoiceUri(lang: TourVoiceLang): string {
+  try {
+    const raw = localStorage.getItem(VOICE_PREF_KEY);
+    if (!raw) return '';
+    const obj = JSON.parse(raw) as Partial<Record<TourVoiceLang, string>>;
+    return obj[lang] || '';
+  } catch {
+    return '';
+  }
+}
+
+function saveVoiceUri(lang: TourVoiceLang, uri: string) {
+  try {
+    const raw = localStorage.getItem(VOICE_PREF_KEY);
+    const obj = raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    obj[lang] = uri;
+    localStorage.setItem(VOICE_PREF_KEY, JSON.stringify(obj));
+  } catch {
+    // ignore
+  }
+}
+
+function speakText(text: string, lang: TourVoiceLang, preferredUri = '') {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    const voices = window.speechSynthesis.getVoices();
-    if (lang === 'tamil') {
-      utter.lang = 'ta-IN';
-      const taVoice = voices.find((v) => v.lang.toLowerCase().startsWith('ta'));
-      if (taVoice) utter.voice = taVoice;
-      utter.rate = 0.95;
-    } else {
-      utter.lang = 'en-IN';
-      const enVoice =
-        voices.find((v) => v.lang.toLowerCase() === 'en-in') ||
-        voices.find((v) => v.lang.toLowerCase().startsWith('en'));
-      if (enVoice) utter.voice = enVoice;
-      utter.rate = 0.98;
+    const ranked = getRankedVoices(lang);
+    const chosen = (preferredUri && ranked.find((v) => v.voiceURI === preferredUri)) || ranked[0];
+
+    utter.lang = lang === 'tamil' ? 'ta-IN' : 'en-IN';
+    if (chosen) {
+      utter.voice = chosen;
+      utter.lang = chosen.lang;
     }
+    // Slightly warmer & smoother buddy cadence
+    utter.rate = lang === 'tamil' ? 0.92 : 0.95;
+    utter.pitch = 1.05;
     window.speechSynthesis.speak(utter);
   } catch {
     // ignore speech errors in unsupported browsers
@@ -161,8 +219,29 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
   const [stepIdx, setStepIdx] = useState(0);
   const [voiceLang, setVoiceLang] = useState<TourVoiceLang>('english');
   const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [selectedVoiceUri, setSelectedVoiceUri] = useState('');
+  const [showVoiceMenu, setShowVoiceMenu] = useState(false);
   const [rect, setRect] = useState<TargetRect | null>(null);
   const [viewport, setViewport] = useState({ w: 1280, h: 720 });
+
+  // Refresh ranked browser voices whenever voices finish loading or voice language changes
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const sync = () => {
+      const ranked = getRankedVoices(voiceLang);
+      setAvailableVoices(ranked);
+      const saved = loadSavedVoiceUri(voiceLang);
+      if (saved && ranked.some((v) => v.voiceURI === saved)) {
+        setSelectedVoiceUri(saved);
+      } else {
+        setSelectedVoiceUri(ranked[0]?.voiceURI || '');
+      }
+    };
+    sync();
+    window.speechSynthesis.addEventListener?.('voiceschanged', sync);
+    return () => window.speechSynthesis.removeEventListener?.('voiceschanged', sync);
+  }, [voiceLang]);
 
   const step = STEPS[stepIdx];
   const isFirst = stepIdx === 0;
@@ -219,12 +298,12 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
     if (!isOpen) return;
     if (voiceEnabled) {
       const timer = setTimeout(() => {
-        speakText(step.speech[voiceLang], voiceLang);
+        speakText(step.speech[voiceLang], voiceLang, selectedVoiceUri);
       }, 220);
       return () => clearTimeout(timer);
     }
     stopSpeech();
-  }, [isOpen, stepIdx, voiceLang, voiceEnabled, step.speech]);
+  }, [isOpen, stepIdx, voiceLang, voiceEnabled, selectedVoiceUri, step.speech]);
 
   // Stop voice on unmount
   useEffect(() => () => stopSpeech(), []);
@@ -379,7 +458,7 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
                   setVoiceEnabled(false);
                 } else {
                   setVoiceEnabled(true);
-                  speakText(step.speech[voiceLang], voiceLang);
+                  speakText(step.speech[voiceLang], voiceLang, selectedVoiceUri);
                 }
               }}
               title={voiceEnabled ? 'Mute voice' : 'Play voice'}
@@ -388,6 +467,20 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
             >
               {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
             </button>
+
+            {availableVoices.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setShowVoiceMenu((s) => !s)}
+                title="Change voice"
+                aria-label="Change narrator voice"
+                className={`h-7 px-1.5 rounded-full inline-flex items-center gap-0.5 text-[10px] font-bold transition-colors ${
+                  showVoiceMenu ? 'bg-violet-100 text-violetBrand' : 'bg-surfaceLav text-indigoDeep/65 hover:text-violetBrand'
+                }`}
+              >
+                <ChevronDown className="h-3.5 w-3.5" />
+              </button>
+            )}
 
             <button
               type="button"
@@ -399,6 +492,32 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
             </button>
           </div>
         </div>
+
+        {/* Optional Compact Voice Selector */}
+        {showVoiceMenu && availableVoices.length > 1 && (
+          <div className="rounded-xl bg-surfaceLav border border-indigo-100 p-2">
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-indigoDeep/45 mb-1">
+              {voiceLang === 'tamil' ? 'தமிழ் குரல் தேர்வு' : 'Pick Narrator Voice'}
+            </label>
+            <select
+              value={selectedVoiceUri}
+              onChange={(e) => {
+                const uri = e.target.value;
+                setSelectedVoiceUri(uri);
+                saveVoiceUri(voiceLang, uri);
+                setVoiceEnabled(true);
+                speakText(step.speech[voiceLang], voiceLang, uri);
+              }}
+              className="w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-medium text-indigoDeep focus:outline-none focus:ring-2 focus:ring-violetBrand/30"
+            >
+              {availableVoices.slice(0, 12).map((v) => (
+                <option key={v.voiceURI} value={v.voiceURI}>
+                  {v.name.replace(/Microsoft |Online \(Natural\) /g, '')} ({v.lang})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {/* Mascot + Message */}
         <AnimatePresence mode="wait">
