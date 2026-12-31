@@ -37,8 +37,8 @@ const STEPS: SpotlightStep[] = [
       tamil: 'கடந்த காலம் (Past), நிகழ்காலம் (Present), அல்லது எதிர்காலம் (Future) என்பதை கிளிக் செய்யுங்கள்.'
     },
     speech: {
-      english: 'First, pick Past, Present, or Future from this timeline bar.',
-      tamil: 'முதலில், மேலே உள்ள பட்டியில் Past, Present, அல்லது Future என்பதைத் தேர்ந்தெடுங்கள்.'
+      english: 'Hey there! Welcome to MozhiFlow! First, just tap Past, Present, or Future up here to pick the time you want to practice.',
+      tamil: 'ஹாய்! MozhiFlow-க்கு அன்புடன் வரவேற்கிறோம்! முதலில் மேலே உள்ள பட்டியில் Past, Present, அல்லது Future என்பதைத் தேர்வு செய்யுங்கள்.'
     }
   },
   {
@@ -55,8 +55,8 @@ const STEPS: SpotlightStep[] = [
       tamil: 'இங்கு எந்த Tense-ஐயும் கிளிக் செய்து அதன் விதி மற்றும் உதாரணத்தைப் பாருங்கள்.'
     },
     speech: {
-      english: 'Click any tense on the left to preview its timeline and example sentence.',
-      tamil: 'இடதுபுறத்தில் உள்ள எந்த டென்ஸையும் கிளிக் செய்து அதன் உதாரணத்தைப் பார்க்கலாம்.'
+      english: 'Great! Now click any tense on the left side. It will gently show you the rule right here without rushing you.',
+      tamil: 'அருமை! இப்போது இடதுபுறத்தில் உள்ள எந்த டென்ஸையும் கிளிக் செய்யுங்கள். அதன் விதி மற்றும் உதாரணம் இங்கே உடனே தெரியும்.'
     }
   },
   {
@@ -73,8 +73,8 @@ const STEPS: SpotlightStep[] = [
       tamil: 'வாக்கியத்தின் இலக்கண விதியையும், காலக்கோட்டையும், தமிழ் மற்றும் ஆங்கில உதாரணத்தையும் இங்கே காணலாம்.'
     },
     speech: {
-      english: 'Here you can see the visual timeline, the grammar formula, and a sample sentence.',
-      tamil: 'இங்கே காலக்கோடு, இலக்கணச் சூத்திரம், மற்றும் ஒரு மாதிரி வாக்கியத்தைப் பார்க்கலாம்.'
+      english: 'Look how simple this is! You can see the timeline, the easy formula, and a real example sentence before you start.',
+      tamil: 'இதோ பாருங்கள்! பயிற்சி தொடங்குவதற்கு முன்பே காலக்கோடு, எளிமையான சூத்திரம், மற்றும் ஒரு நல்ல உதாரண வாக்கியத்தைப் பார்க்கலாம்.'
     }
   },
   {
@@ -91,8 +91,8 @@ const STEPS: SpotlightStep[] = [
       tamil: 'Start Practice அழுத்தி Basic, Medium, அல்லது Hard நிலையைத் தேர்வு செய்து பயிற்சி தொடங்குங்கள்.'
     },
     speech: {
-      english: 'Tap Start Practice to choose Basic, Medium, or Hard level and get instant AI feedback.',
-      tamil: 'Start Practice பட்டனை அழுத்தி Basic, Medium, அல்லது Hard நிலையைத் தேர்வு செய்து பயிற்சி செய்யலாம்.'
+      english: 'Whenever you feel ready, tap Start Practice! Pick Basic, Medium, or Hard, and I will cheer you on with friendly feedback.',
+      tamil: 'நீங்கள் தயாரானதும் Start Practice பட்டனை அழுத்துங்கள்! Basic, Medium, அல்லது Hard தேர்வு செய்து ஜாலியா பயிற்சி செய்யலாம்.'
     }
   },
   {
@@ -109,8 +109,8 @@ const STEPS: SpotlightStep[] = [
       tamil: 'எப்போது வேண்டுமானாலும் இந்தப் பட்டன் மூலம் English அல்லது Tanglish விளக்கத்திற்கு மாறலாம்.'
     },
     speech: {
-      english: 'Switch between English and Tanglish explanations anytime using this top toggle. Happy learning!',
-      tamil: 'இந்தப் பட்டன் மூலம் எப்போதும் English அல்லது Tanglish விளக்கத்திற்கு மாறலாம். வாழ்த்துக்கள்!'
+      english: 'And anytime you want, flip this little toggle to switch between English and Tanglish explanations. You are going to do amazing! Let us begin!',
+      tamil: 'எப்போது வேண்டுமானாலும் இந்தப் பட்டனை கிளிக் செய்து English அல்லது Tanglish விளக்கத்திற்கு மாறலாம். உங்களால் நிச்சயம் முடியும்! வாங்க ஆரம்பிக்கலாம்!'
     }
   }
 ];
@@ -124,8 +124,22 @@ interface TargetRect {
   height: number;
 }
 
+const FEMALE_EN_HINTS = [
+  'neerja', 'aria', 'ava', 'jenny', 'emma', 'sonia', 'samantha', 'karen', 'moira',
+  'tessa', 'veena', 'heera', 'zira', 'hazel', 'susan', 'linda', 'natasha', 'libby',
+  'clara', 'victoria', 'allison', 'female'
+];
+
+const FEMALE_TA_HINTS = ['pallavi', 'kani', 'venba', 'female', 'woman', 'priya', 'ananya'];
+
+const MALE_HINTS = [
+  'david', 'mark', 'george', 'ravi', 'prabhat', 'valluvar', 'kumar', 'arjun',
+  'daniel', 'richard', 'james', 'guy', 'ryan', 'andrew', 'brian', 'christopher',
+  'eric', 'roger', 'steffan', 'william', 'connor', 'liam', 'male'
+];
+
 /**
- * Score browser TTS voices so natural/neural/Google voices beat robotic legacy OS voices.
+ * Strongly prioritize warm, natural FEMALE human-like voices for BOTH English & Tamil.
  */
 function scoreVoice(v: SpeechSynthesisVoice, lang: TourVoiceLang): number {
   const name = v.name.toLowerCase();
@@ -134,31 +148,35 @@ function scoreVoice(v: SpeechSynthesisVoice, lang: TourVoiceLang): number {
   if (!matchesLang) return -1;
 
   let score = 0;
-  if (name.includes('natural')) score += 60;
-  if (name.includes('online')) score += 40;
-  if (name.includes('neural')) score += 40;
-  if (name.includes('google')) score += 35;
+  const isNatural = name.includes('natural') || name.includes('online') || name.includes('neural');
+  if (isNatural) score += 80;
+  if (name.includes('google')) score += 45;
+  if (name.includes('google uk english female')) score += 40;
+
+  const isKnownMale = MALE_HINTS.some((m) => new RegExp(`\\b${m}\\b`, 'i').test(name));
+  if (isKnownMale) score -= 90;
+
   if (lang === 'english') {
-    if (name.includes('neerja') || name.includes('aria') || name.includes('jenny') || name.includes('samantha') || name.includes('ava')) score += 30;
-    if (code === 'en-in') score += 22;
+    if (FEMALE_EN_HINTS.some((f) => new RegExp(`\\b${f}\\b`, 'i').test(name))) score += 55;
+    if (code === 'en-in') score += 26;
     else if (code === 'en-gb') score += 16;
     else if (code === 'en-us') score += 12;
   } else {
-    if (name.includes('pallavi') || name.includes('valluvar')) score += 30;
-    if (code === 'ta-in') score += 20;
+    if (FEMALE_TA_HINTS.some((f) => new RegExp(`\\b${f}\\b`, 'i').test(name))) score += 70;
+    if (code === 'ta-in') score += 24;
   }
-  if (name.includes('david') || name.includes('mark') || name.includes('george') || name.includes('zira')) score -= 18;
+
   return score;
 }
 
 function getRankedVoices(lang: TourVoiceLang): SpeechSynthesisVoice[] {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
-  return window.speechSynthesis
+  const scored = window.speechSynthesis
     .getVoices()
     .map((v) => ({ v, s: scoreVoice(v, lang) }))
-    .filter((x) => x.s >= 0)
-    .sort((a, b) => b.s - a.s)
-    .map((x) => x.v);
+    .filter((x) => x.s > -100 && (lang === 'tamil' ? x.v.lang.toLowerCase().startsWith('ta') : x.v.lang.toLowerCase().startsWith('en')))
+    .sort((a, b) => b.s - a.s);
+  return scored.map((x) => x.v);
 }
 
 function loadSavedVoiceUri(lang: TourVoiceLang): string {
@@ -196,9 +214,9 @@ function speakText(text: string, lang: TourVoiceLang, preferredUri = '') {
       utter.voice = chosen;
       utter.lang = chosen.lang;
     }
-    // Slightly warmer & smoother buddy cadence
-    utter.rate = lang === 'tamil' ? 0.92 : 0.95;
-    utter.pitch = 1.05;
+    // Warm, friendly, human female speaking cadence
+    utter.rate = lang === 'tamil' ? 0.94 : 0.96;
+    utter.pitch = lang === 'tamil' ? 1.12 : 1.09;
     window.speechSynthesis.speak(utter);
   } catch {
     // ignore speech errors in unsupported browsers
