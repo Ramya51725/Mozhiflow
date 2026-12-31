@@ -4,12 +4,13 @@ import { AlertCircle, ArrowLeft } from 'lucide-react';
 import { AnswerInput } from '../components/AnswerInput';
 import { CelebrationBurst } from '../components/CelebrationBurst';
 import { EvaluationFeedback } from '../components/EvaluationFeedback';
+import { FillBlanksGame } from '../components/FillBlanksGame';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { MozhiFlowLogo } from '../components/MozhiFlowLogo';
 import { MozhiMascot, type MascotMood } from '../components/MozhiMascot';
 import { ProgressIndicator } from '../components/ProgressIndicator';
 import { TamilSentenceCard } from '../components/TamilSentenceCard';
-import { getSentencesForTense, pickNextSentence } from '../data/sentences';
+import { getSentencesForTense } from '../data/sentences';
 import { evaluateSentence } from '../services/evaluationApi';
 import type { Difficulty, EvaluationResult, Language, PracticeSentence, TenseMeta } from '../types';
 
@@ -29,6 +30,15 @@ const LEVEL_TABS: { id: Difficulty; label: string }[] = [
   { id: 'hard', label: 'Hard' }
 ];
 
+function shuffleDeck(items: PracticeSentence[]): PracticeSentence[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 export function PracticePage({
   tense,
   difficulty,
@@ -38,12 +48,14 @@ export function PracticePage({
   onBackToTenses,
   onGoHome
 }: PracticePageProps) {
-  const totalInTense = getSentencesForTense(tense.id, difficulty).length;
-
-  const [currentSentence, setCurrentSentence] = useState<PracticeSentence>(() =>
-    pickNextSentence(tense.id, null, difficulty)
+  // Exact finite shuffled deck: if level has 4 questions, user sees ALL 4 exactly once (zero repeats!)
+  const [deck, setDeck] = useState<PracticeSentence[]>(() =>
+    shuffleDeck(getSentencesForTense(tense.id, difficulty))
   );
-  const [questionNumber, setQuestionNumber] = useState(1);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [translationCorrect, setTranslationCorrect] = useState(0);
+  const [showBonusGame, setShowBonusGame] = useState(false);
+
   const [answer, setAnswer] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [evaluation, setEvaluation] = useState<EvaluationResult | null>(null);
@@ -52,9 +64,13 @@ export function PracticePage({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const switchReqIdRef = useRef(0);
 
+  const currentSentence = deck[currentIndex] ?? deck[0];
+  const totalInDeck = deck.length;
+  const isLastQuestion = currentIndex + 1 >= totalInDeck;
+
   // Immediately switch Fix / Enga use pannanum / encouragement when user toggles English ↔ Tanglish
   useEffect(() => {
-    if (!evaluation || evaluation.is_correct) return;
+    if (!evaluation || evaluation.is_correct || showBonusGame) return;
     const cached = evalCache[language];
     if (cached) {
       setEvaluation(cached);
@@ -93,7 +109,7 @@ export function PracticePage({
 
   const handleSubmit = async () => {
     const trimmed = answer.trim();
-    if (isSubmitting || evaluation) return;
+    if (isSubmitting || evaluation || !currentSentence) return;
     if (trimmed.length < 2) {
       setErrorMessage(
         language === 'tanglish'
@@ -115,6 +131,7 @@ export function PracticePage({
       });
       setEvalCache({ [language]: result });
       setEvaluation(result);
+      if (result.is_correct) setTranslationCorrect((c) => c + 1);
     } catch (err) {
       setErrorMessage(
         err instanceof Error
@@ -128,15 +145,39 @@ export function PracticePage({
 
   const handleNext = () => {
     switchReqIdRef.current += 1;
-    const next = pickNextSentence(tense.id, currentSentence.id, difficulty);
-    setCurrentSentence(next);
-    setQuestionNumber((n) => n + 1);
+    if (isLastQuestion) {
+      setShowBonusGame(true);
+      setIsUpdatingLanguage(false);
+      setErrorMessage(null);
+      window.scrollTo(0, 0);
+      return;
+    }
+    setCurrentIndex((i) => i + 1);
     setAnswer('');
     setEvaluation(null);
     setEvalCache({});
     setIsUpdatingLanguage(false);
     setErrorMessage(null);
   };
+
+  const handlePlayAgain = () => {
+    switchReqIdRef.current += 1;
+    setDeck(shuffleDeck(getSentencesForTense(tense.id, difficulty)));
+    setCurrentIndex(0);
+    setTranslationCorrect(0);
+    setShowBonusGame(false);
+    setAnswer('');
+    setEvaluation(null);
+    setEvalCache({});
+    setIsUpdatingLanguage(false);
+    setErrorMessage(null);
+    window.scrollTo(0, 0);
+  };
+
+  const nextDifficulty: Difficulty | undefined =
+    difficulty === 'easy' ? 'medium' : difficulty === 'medium' ? 'hard' : undefined;
+  const nextLevelLabel =
+    nextDifficulty === 'medium' ? 'Next: Medium →' : nextDifficulty === 'hard' ? 'Next: Hard →' : undefined;
 
   const mascotMood: MascotMood = isSubmitting || isUpdatingLanguage
     ? 'thinking'
@@ -196,80 +237,99 @@ export function PracticePage({
           </div>
 
           <ProgressIndicator
-            questionNumber={questionNumber}
-            totalInTense={totalInTense}
+            questionNumber={showBonusGame ? totalInDeck : currentIndex + 1}
+            totalInTense={totalInDeck}
             language={language}
+            labelOverride={showBonusGame ? (language === 'tanglish' ? 'Bonus Game' : 'Bonus Game') : undefined}
           />
         </div>
 
-        {/* Focused Practice Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35 }}
-          className="relative rounded-3xl sm:rounded-[2rem] bg-white border border-indigo-100/90 shadow-card p-4 sm:p-8 space-y-5 sm:space-y-6"
-        >
-          {/* Floating Confetti Burst on Correct Answer */}
-          {evaluation?.is_correct && <CelebrationBurst key={questionNumber} />}
-
-          {/* Live Reactive Cartoon Buddy */}
-          <div className="flex items-center justify-center gap-3 -mt-2 -mb-2">
-            <MozhiMascot mood={mascotMood} size="sm" />
-            <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-surfaceLav border border-indigo-100 text-indigoDeep/70">
-              {mascotMood === 'thinking'
-                ? language === 'tanglish' ? 'Hmm, check pandren…' : 'Checking your answer…'
-                : mascotMood === 'happy'
-                  ? language === 'tanglish' ? 'Semma! Mass!' : 'Woohoo! Nailed it!'
-                  : mascotMood === 'oops'
-                    ? language === 'tanglish' ? 'Paravailla, paakkalam!' : 'Almost! Look below!'
-                    : language === 'tanglish' ? 'Try pannunga!' : 'You got this!'}
-            </span>
-          </div>
-          <TamilSentenceCard
-            sentence={currentSentence}
+        {showBonusGame ? (
+          <FillBlanksGame
+            tense={tense}
+            difficulty={difficulty}
             language={language}
-            tenseName={tense.name}
+            translationCount={totalInDeck}
+            translationCorrect={translationCorrect}
+            onPlayAgain={handlePlayAgain}
+            onBackToTenses={onBackToTenses}
+            onNextLevel={nextDifficulty ? () => onDifficultyChange(nextDifficulty) : undefined}
+            nextLevelLabel={nextLevelLabel}
           />
-
-          <div className="text-center text-xs font-medium text-indigoDeep/50">
-            <code className="px-2.5 py-1 rounded-lg bg-surfaceLav text-violetBrand font-semibold">
-              {tense.formula}
-            </code>
-          </div>
-
-          <AnswerInput
-            value={answer}
-            onChange={(val) => {
-              setAnswer(val);
-              if (errorMessage) setErrorMessage(null);
-            }}
-            onSubmit={handleSubmit}
-            isSubmitting={isSubmitting}
-            disabled={Boolean(evaluation)}
-            language={language}
-          />
-
-          {errorMessage && (
+        ) : (
+          <>
+            {/* Focused Practice Card */}
             <motion.div
-              initial={{ opacity: 0, y: 6 }}
+              initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              role="alert"
-              className="flex items-start gap-2.5 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800"
+              transition={{ duration: 0.35 }}
+              className="relative rounded-3xl sm:rounded-[2rem] bg-white border border-indigo-100/90 shadow-card p-4 sm:p-8 space-y-5 sm:space-y-6"
             >
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-600" />
-              <span>{errorMessage}</span>
-            </motion.div>
-          )}
-        </motion.div>
+              {/* Floating Confetti Burst on Correct Answer */}
+              {evaluation?.is_correct && <CelebrationBurst key={currentSentence.id} />}
 
-        {/* AI Evaluation Feedback */}
-        {evaluation && (
-          <EvaluationFeedback
-            result={evaluation}
-            language={language}
-            onNext={handleNext}
-            isUpdatingLanguage={isUpdatingLanguage}
-          />
+              {/* Live Reactive Cartoon Buddy */}
+              <div className="flex items-center justify-center gap-3 -mt-2 -mb-2">
+                <MozhiMascot mood={mascotMood} size="sm" />
+                <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-surfaceLav border border-indigo-100 text-indigoDeep/70">
+                  {mascotMood === 'thinking'
+                    ? language === 'tanglish' ? 'Hmm, check pandren…' : 'Checking your answer…'
+                    : mascotMood === 'happy'
+                      ? language === 'tanglish' ? 'Semma! Mass!' : 'Woohoo! Nailed it!'
+                      : mascotMood === 'oops'
+                        ? language === 'tanglish' ? 'Paravailla, paakkalam!' : 'Almost! Look below!'
+                        : language === 'tanglish' ? 'Try pannunga!' : 'You got this!'}
+                </span>
+              </div>
+
+              <TamilSentenceCard
+                sentence={currentSentence}
+                language={language}
+                tenseName={tense.name}
+              />
+
+              <div className="text-center text-xs font-medium text-indigoDeep/50">
+                <code className="px-2.5 py-1 rounded-lg bg-surfaceLav text-violetBrand font-semibold">
+                  {tense.formula}
+                </code>
+              </div>
+
+              <AnswerInput
+                value={answer}
+                onChange={(val) => {
+                  setAnswer(val);
+                  if (errorMessage) setErrorMessage(null);
+                }}
+                onSubmit={handleSubmit}
+                isSubmitting={isSubmitting}
+                disabled={Boolean(evaluation)}
+                language={language}
+              />
+
+              {errorMessage && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-600" />
+                  <span>{errorMessage}</span>
+                </motion.div>
+              )}
+            </motion.div>
+
+            {/* AI Evaluation Feedback */}
+            {evaluation && (
+              <EvaluationFeedback
+                result={evaluation}
+                language={language}
+                onNext={handleNext}
+                nextLabel={isLastQuestion ? (language === 'tanglish' ? 'Bonus Game!' : 'Bonus Game!') : 'Next Question'}
+                isUpdatingLanguage={isUpdatingLanguage}
+              />
+            )}
+          </>
         )}
       </main>
     </div>

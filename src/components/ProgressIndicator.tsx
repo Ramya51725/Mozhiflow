@@ -4,16 +4,22 @@ interface ProgressIndicatorProps {
   questionNumber: number;
   totalInTense: number;
   language: 'english' | 'tanglish';
+  labelOverride?: string;
 }
 
-export function ProgressIndicator({ questionNumber, totalInTense, language }: ProgressIndicatorProps) {
-  const cyclePos = ((questionNumber - 1) % totalInTense) + 1;
-  const pct = Math.min(100, Math.round((cyclePos / totalInTense) * 100));
+export function ProgressIndicator({
+  questionNumber,
+  totalInTense,
+  language,
+  labelOverride
+}: ProgressIndicatorProps) {
+  const safeCurrent = Math.min(questionNumber, totalInTense);
+  const pct = totalInTense > 0 ? Math.min(100, Math.round((safeCurrent / totalInTense) * 100)) : 0;
 
   return (
     <div className="flex items-center gap-3 min-w-[160px]">
       <div className="text-xs font-bold text-indigoDeep/70 whitespace-nowrap">
-        {language === 'tanglish' ? `Kelvi #${questionNumber}` : `Question ${questionNumber}`}
+        {labelOverride ?? (language === 'tanglish' ? `Kelvi ${safeCurrent}/${totalInTense}` : `Question ${safeCurrent}/${totalInTense}`)}
       </div>
       <div className="flex-1 h-2 rounded-full bg-indigo-100 overflow-hidden">
         <motion.div
@@ -24,7 +30,7 @@ export function ProgressIndicator({ questionNumber, totalInTense, language }: Pr
         />
       </div>
       <span className="text-[11px] font-semibold text-indigoDeep/45 tabular-nums">
-        {cyclePos}/{totalInTense}
+        {pct}%
       </span>
     </div>
   );

@@ -6,6 +6,7 @@ interface EvaluationFeedbackProps {
   result: EvaluationResult;
   language: Language;
   onNext: () => void;
+  nextLabel?: string;
   isUpdatingLanguage?: boolean;
 }
 
@@ -13,6 +14,7 @@ export function EvaluationFeedback({
   result,
   language,
   onNext,
+  nextLabel = 'Next Question',
   isUpdatingLanguage = false
 }: EvaluationFeedbackProps) {
   const ok = result.is_correct;
@@ -88,7 +90,7 @@ export function EvaluationFeedback({
             onClick={onNext}
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-display text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] transition-all shrink-0"
           >
-            <span>Next Question</span>
+            <span>{nextLabel}</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
@@ -146,7 +148,7 @@ export function EvaluationFeedback({
               onClick={onNext}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl font-display text-sm font-bold text-white bg-indigoDeep hover:bg-indigoMid shadow-soft active:scale-[0.985] transition-all"
             >
-              <span>Next Question</span>
+              <span>{nextLabel}</span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
