@@ -231,7 +231,17 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
   const isFirst = stepIdx === 0;
   const isLast = stepIdx === STEPS.length - 1;
 
-  // Preload all EN & Tamil clips immediately when tour opens so switching is instant (0ms)!
+  // Lock background page interaction & scrolling while tour is active
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
+
+  // Reset to step 0 when opened & preload all EN & Tamil clips for instant 0ms switching!
   useEffect(() => {
     if (isOpen) {
       setStepIdx(0);
@@ -370,8 +380,22 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="spotlight-tour-title">
-      <div className="fixed inset-0" onClick={handleClose} />
+    <div
+      className="fixed inset-0 z-50"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="spotlight-tour-title"
+      onClick={(e) => e.stopPropagation()}
+    >
+      {/* Solid click-blocking shield: prevents interacting with the app or accidentally dismissing until Skip / Finish */}
+      <div
+        className="fixed inset-0 cursor-not-allowed"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        onPointerDown={(e) => e.stopPropagation()}
+      />
 
       {/* Animated Glowing Spotlight Cutout that Glides to Every Real Element */}
       {rect ? (
