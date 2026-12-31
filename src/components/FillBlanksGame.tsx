@@ -184,14 +184,14 @@ export function FillBlanksGame({
           transition={{ duration: 0.22 }}
           className="space-y-5"
         >
-          <div className="rounded-3xl bg-gradient-to-br from-indigo-50/90 via-white to-emerald-50/60 border border-indigo-100 px-5 py-7 sm:px-8 text-center space-y-2.5">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-violetBrand/80">
+          <div className="rounded-3xl bg-gradient-to-br from-indigo-50/90 via-white to-emerald-50/60 border border-indigo-100 px-4 py-6 sm:px-8 sm:py-7 text-center space-y-2.5 overflow-hidden">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-violetBrand/80 break-words">
               {current.clue[language]}
             </p>
-            <p className="font-display text-xl sm:text-2xl font-bold text-indigoDeep leading-relaxed">
+            <p className="font-display text-lg sm:text-2xl font-bold text-indigoDeep leading-relaxed break-words [overflow-wrap:anywhere]">
               {current.before}{' '}
               <span
-                className={`inline-block min-w-[110px] px-3 py-0.5 mx-1 rounded-xl border-b-4 transition-colors ${
+                className={`inline-block max-w-full min-w-[96px] px-3 py-0.5 mx-1 rounded-xl border-b-4 break-words transition-colors ${
                   selected === null
                     ? 'bg-violet-50 border-violetBrand text-violetBrand'
                     : isRight
@@ -206,7 +206,7 @@ export function FillBlanksGame({
           </div>
 
           {/* 4 Interactive Word Options */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
             {current.options.map((opt) => {
               const isPicked = selected === opt;
               const isAnswer = opt === current.answer;
@@ -225,7 +225,7 @@ export function FillBlanksGame({
                   onClick={() => handlePick(opt)}
                   whileHover={selected === null ? { scale: 1.02 } : undefined}
                   whileTap={selected === null ? { scale: 0.97 } : undefined}
-                  className={`flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl border-2 font-display text-sm sm:text-base font-bold transition-all disabled:cursor-default ${cls}`}
+                  className={`min-w-0 flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl border-2 font-display text-sm sm:text-base font-bold text-center break-words [overflow-wrap:anywhere] transition-all disabled:cursor-default ${cls}`}
                 >
                   <span>{opt}</span>
                   {selected !== null && isAnswer && <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />}
@@ -246,9 +246,9 @@ export function FillBlanksGame({
                   : 'bg-amber-50/90 border-amber-200 text-amber-950'
               }`}
             >
-              <div className="flex items-start gap-2 text-sm">
+              <div className="flex items-start gap-2 text-sm min-w-0 flex-1">
                 <Sparkles className={`h-4 w-4 shrink-0 mt-0.5 ${isRight ? 'text-emerald-600' : 'text-amber-600'}`} />
-                <span>
+                <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
                   {isRight
                     ? isTanglish
                       ? 'Correct! Super!'
