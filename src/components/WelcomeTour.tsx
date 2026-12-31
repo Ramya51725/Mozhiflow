@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import { MozhiMascot, type MascotMood } from './MozhiMascot';
 
@@ -226,6 +226,15 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [rect, setRect] = useState<TargetRect | null>(null);
   const [viewport, setViewport] = useState({ w: 1280, h: 720 });
+  const tooltipRef = useRef<HTMLDivElement | null>(null);
+  const [tooltipH, setTooltipH] = useState(220);
+
+  // Track real tooltip height so it never clips or overlaps viewport edges
+  useLayoutEffect(() => {
+    if (!isOpen || !tooltipRef.current) return;
+    const h = tooltipRef.current.offsetHeight;
+    if (h > 80 && Math.abs(h - tooltipH) > 4) setTooltipH(h);
+  }, [isOpen, stepIdx, voiceLang, tooltipH]);
 
   const step = STEPS[stepIdx];
   const isFirst = stepIdx === 0;
@@ -274,15 +283,19 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
     if (!isOpen) return;
     const el = document.querySelector(step.selector);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+      const r = el.getBoundingClientRect();
+      const offscreen = r.top < 12 || r.bottom > window.innerHeight - 12;
+      if (offscreen) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+      }
     }
-    const t1 = setTimeout(measureTarget, 80);
-    const t2 = setTimeout(measureTarget, 340);
+    const raf = requestAnimationFrame(measureTarget);
+    const t1 = setTimeout(measureTarget, 220);
     window.addEventListener('resize', measureTarget);
     window.addEventListener('scroll', measureTarget, true);
     return () => {
+      cancelAnimationFrame(raf);
       clearTimeout(t1);
-      clearTimeout(t2);
       window.removeEventListener('resize', measureTarget);
       window.removeEventListener('scroll', measureTarget, true);
     };
@@ -326,46 +339,33 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
 
   if (!isOpen) return null;
 
-  // Compute smart tooltip coordinates so Mozhi sits right next to the highlighted element without clipping
-  const tooltipW = Math.min(365, viewport.w - 24);
+  // Compute strictly numeric { top, left, width } — NEVER mix top/bottom or 'auto'!
+  const tooltipW = Math.min(365, Math.max(260, viewport.w - 24));
+  const safeH = Math.min(tooltipH, viewport.h - 24);
   const isMobile = viewport.w < 768;
+  const clampX = (val: number) => Math.max(12, Math.min(viewport.w - tooltipW - 12, val));
+  const clampY = (val: number) => Math.max(12, Math.min(viewport.h - safeH - 12, val));
 
-  let tooltipStyle: { top?: number; bottom?: number; left: number; width: number };
-  if (isMobile || !rect) {
-    tooltipStyle = {
-      bottom: 16,
-      left: (viewport.w - tooltipW) / 2,
-      width: tooltipW
-    };
-  } else {
+  let tooltipX = clampX((viewport.w - tooltipW) / 2);
+  let tooltipY = clampY(viewport.h - safeH - 16);
+
+  if (!isMobile && rect) {
     const spaceBelow = viewport.h - (rect.top + rect.height);
     const spaceAbove = rect.top;
     const spaceRight = viewport.w - (rect.left + rect.width);
 
-    if (rect.height > viewport.h * 0.35 && spaceRight > tooltipW + 30) {
-      tooltipStyle = {
-        top: Math.max(20, Math.min(viewport.h - 290, rect.top + 12)),
-        left: rect.left + rect.width + 20,
-        width: tooltipW
-      };
-    } else if (spaceBelow >= 270) {
-      tooltipStyle = {
-        top: rect.top + rect.height + 16,
-        left: Math.max(16, Math.min(viewport.w - tooltipW - 16, rect.left + rect.width / 2 - tooltipW / 2)),
-        width: tooltipW
-      };
-    } else if (spaceAbove >= 270) {
-      tooltipStyle = {
-        top: Math.max(16, rect.top - 260),
-        left: Math.max(16, Math.min(viewport.w - tooltipW - 16, rect.left + rect.width / 2 - tooltipW / 2)),
-        width: tooltipW
-      };
+    if (rect.height > viewport.h * 0.32 && spaceRight > tooltipW + 28) {
+      tooltipX = clampX(rect.left + rect.width + 18);
+      tooltipY = clampY(rect.top + rect.height / 2 - safeH / 2);
+    } else if (spaceBelow >= safeH + 22) {
+      tooltipX = clampX(rect.left + rect.width / 2 - tooltipW / 2);
+      tooltipY = clampY(rect.top + rect.height + 14);
+    } else if (spaceAbove >= safeH + 22) {
+      tooltipX = clampX(rect.left + rect.width / 2 - tooltipW / 2);
+      tooltipY = clampY(rect.top - safeH - 14);
     } else {
-      tooltipStyle = {
-        bottom: 20,
-        left: (viewport.w - tooltipW) / 2,
-        width: tooltipW
-      };
+      tooltipX = clampX((viewport.w - tooltipW) / 2);
+      tooltipY = clampY(viewport.h - safeH - 16);
     }
   }
 
@@ -417,20 +417,15 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
         <div className="fixed inset-0 bg-indigoDeep/60 backdrop-blur-[2px] pointer-events-none" />
       )}
 
-      {/* Gliding Mozhi Coachmark Tooltip */}
+      {/* Gliding Mozhi Coachmark Tooltip (GPU transform x/y ONLY — never collapses!) */}
       <motion.div
-        initial={{ opacity: 0, scale: 0.92 }}
-        animate={{
-          opacity: 1,
-          scale: 1,
-          top: tooltipStyle.top ?? 'auto',
-          bottom: tooltipStyle.bottom ?? 'auto',
-          left: tooltipStyle.left
-        }}
-        transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-        style={{ width: tooltipStyle.width }}
+        ref={tooltipRef}
+        initial={{ opacity: 0, scale: 0.94, x: tooltipX, y: tooltipY }}
+        animate={{ opacity: 1, scale: 1, x: tooltipX, y: tooltipY }}
+        transition={{ type: 'spring', stiffness: 320, damping: 30, mass: 0.8 }}
+        style={{ top: 0, left: 0, width: tooltipW }}
         onClick={(e) => e.stopPropagation()}
-        className="fixed z-10 rounded-[1.75rem] bg-white border border-indigo-100 shadow-2xl p-4 sm:p-5 space-y-3.5"
+        className="fixed z-10 max-h-[calc(100vh-24px)] overflow-y-auto rounded-[1.75rem] bg-white border border-indigo-100 shadow-2xl p-4 sm:p-5 space-y-3.5"
       >
         {/* Top Row: Step Badge + Independent EN/தமிழ் Voice Toggle + Replay + Mute + Close */}
         <div className="flex items-center justify-between gap-2">
@@ -501,36 +496,33 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
           </div>
         </div>
 
-        {/* Mascot + Message */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={`${step.id}-${voiceLang}`}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18 }}
-            className="flex items-start gap-3"
-          >
-            <MozhiMascot mood={step.mood} size="sm" accentColor={step.accent} />
-            <div className="min-w-0 space-y-1">
-              <h3
-                id="spotlight-tour-title"
-                className={`font-display text-base font-extrabold text-indigoDeep leading-snug ${
-                  voiceLang === 'tamil' ? 'font-tamil' : ''
-                }`}
-              >
-                {step.title[voiceLang]}
-              </h3>
-              <p
-                className={`text-xs sm:text-[13px] text-indigoDeep/70 leading-relaxed ${
-                  voiceLang === 'tamil' ? 'font-tamil' : ''
-                }`}
-              >
-                {step.text[voiceLang]}
-              </p>
-            </div>
-          </motion.div>
-        </AnimatePresence>
+        {/* Mascot + Message (instant swap — never stalls on rapid Next clicks!) */}
+        <motion.div
+          key={`${step.id}-${voiceLang}`}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.16, ease: 'easeOut' }}
+          className="flex items-start gap-3 min-h-[76px]"
+        >
+          <MozhiMascot mood={step.mood} size="sm" accentColor={step.accent} />
+          <div className="min-w-0 flex-1 space-y-1">
+            <h3
+              id="spotlight-tour-title"
+              className={`font-display text-base font-extrabold text-indigoDeep leading-snug break-words ${
+                voiceLang === 'tamil' ? 'font-tamil' : ''
+              }`}
+            >
+              {step.title[voiceLang]}
+            </h3>
+            <p
+              className={`text-xs sm:text-[13px] text-indigoDeep/70 leading-relaxed break-words ${
+                voiceLang === 'tamil' ? 'font-tamil' : ''
+              }`}
+            >
+              {step.text[voiceLang]}
+            </p>
+          </div>
+        </motion.div>
 
         {/* Footer Controls */}
         <div className="flex items-center justify-between gap-2 pt-1">
