@@ -173,10 +173,12 @@ function fallbackBrowserSpeak(text: string, lang: TourVoiceLang) {
 async function speakText(text: string, lang: TourVoiceLang) {
   stopSpeech();
   const ticket = playTicket;
-  const url = `/api/tts?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(text)}`;
+  const url = `/api/tts?v=2&lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(text)}`;
 
   try {
     const audio = new Audio(url);
+    // Keep snappy, natural conversational speed even if fallback audio plays
+    audio.playbackRate = lang === 'tamil' ? 1.08 : 1.06;
     activeAudio = audio;
     audio.onerror = () => {
       if (ticket !== playTicket) return;
