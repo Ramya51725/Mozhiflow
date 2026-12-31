@@ -329,7 +329,9 @@ export function TenseSelectPage({
           >
             <Shuffle className="h-4 w-4" />
           </motion.button>
-          <LanguageSelector language={language} onChange={onLanguageChange} size="sm" />
+          <div data-tour="lang-toggle">
+            <LanguageSelector language={language} onChange={onLanguageChange} size="sm" />
+          </div>
         </div>
       </header>
 
@@ -337,6 +339,7 @@ export function TenseSelectPage({
       <main className="flex-1 min-h-0 w-full max-w-6xl mx-auto px-4 sm:px-8 pt-4 pb-10 lg:py-6 flex flex-col justify-start lg:justify-center gap-7 lg:gap-10">
         {/* Horizontal Timeline Mode Switcher: PAST ─── PRESENT ─── FUTURE */}
         <nav
+          data-tour="time-rail"
           aria-label="Choose time period"
           className="relative flex items-center justify-center max-w-xl w-full mx-auto"
         >
@@ -371,7 +374,7 @@ export function TenseSelectPage({
         {/* Split Stage: Vertical Metro Spine (Left) + Open Editorial Canvas (Right) */}
         <div className="grid lg:grid-cols-12 gap-8 lg:gap-14 items-center">
           {/* LEFT: 4 Borderless Typographic Tense Rows on a Glowing Vertical Spine */}
-          <div className="lg:col-span-5 relative pl-8 sm:pl-10">
+          <div data-tour="tense-list" className="lg:col-span-5 relative pl-8 sm:pl-10">
             {/* Vertical Timeline Spine */}
             <div className="absolute left-[11px] top-4 bottom-4 w-[2px] bg-indigo-200/80 rounded-full" aria-hidden="true" />
 
@@ -450,7 +453,7 @@ export function TenseSelectPage({
           </div>
 
           {/* RIGHT: Open, Borderless Keynote Canvas (ZERO Card Box!) */}
-          <div className="lg:col-span-7">
+          <div data-tour="preview-stage" className="lg:col-span-7">
             <AnimatePresence mode="wait">
               <motion.div
                 key={`${activeTense.id}-${language}`}
@@ -515,6 +518,7 @@ export function TenseSelectPage({
                 {/* Launch CTA */}
                 <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 pt-2">
                   <motion.button
+                    data-tour="start-practice"
                     type="button"
                     onClick={() => setPendingTense(activeTense)}
                     whileHover={{ scale: 1.03, y: -1 }}

@@ -1,372 +1,479 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, CheckCircle2, Flame, Sparkles, Sprout, X, Zap } from 'lucide-react';
-import { CelebrationBurst } from './CelebrationBurst';
+import { ArrowLeft, ArrowRight, Volume2, VolumeX, X } from 'lucide-react';
 import { MozhiMascot, type MascotMood } from './MozhiMascot';
-import type { Language } from '../types';
 
-export const TOUR_STORAGE_KEY = 'mozhiflow_tour_seen_v1';
+export const TOUR_STORAGE_KEY = 'mozhiflow_spotlight_tour_v1';
+
+type TourVoiceLang = 'english' | 'tamil';
 
 interface WelcomeTourProps {
   isOpen: boolean;
-  language: Language;
-  onLanguageChange: (lang: Language) => void;
   onClose: () => void;
 }
 
-interface TourStep {
+interface SpotlightStep {
   id: string;
+  selector: string;
   mood: MascotMood;
   accent: string;
-  title: { english: string; tanglish: string };
-  body: { english: string; tanglish: string };
-  visual: 'welcome' | 'language' | 'tenses' | 'levels' | 'feedback';
+  title: { english: string; tamil: string };
+  text: { english: string; tamil: string };
+  speech: { english: string; tamil: string };
 }
 
-const STEPS: TourStep[] = [
+const STEPS: SpotlightStep[] = [
   {
-    id: 'welcome',
+    id: 'time-rail',
+    selector: '[data-tour="time-rail"]',
     mood: 'excited',
     accent: '#7C3AED',
     title: {
-      english: 'Welcome to MozhiFlow!',
-      tanglish: 'MozhiFlow-ku Vanakkam!'
+      english: '1. Pick Past, Present, or Future',
+      tamil: '1. காலம் தேர்வு செய்யுங்கள்'
     },
-    body: {
-      english: 'Think in Tamil, speak in English. Take a 20-second tour to see how easy it is to practice!',
-      tanglish: 'Tamil-la yosichu English-la pesalaam. 20 seconds-la indha app eppadi work aagudhu-nu paarkkalaam!'
+    text: {
+      english: 'Click Past, Present, or Future to explore its 4 tenses with a fresh color mood.',
+      tamil: 'கடந்த காலம் (Past), நிகழ்காலம் (Present), அல்லது எதிர்காலம் (Future) என்பதை கிளிக் செய்யுங்கள்.'
     },
-    visual: 'welcome'
+    speech: {
+      english: 'First, pick Past, Present, or Future from this timeline bar.',
+      tamil: 'முதலில், மேலே உள்ள பட்டியில் Past, Present, அல்லது Future என்பதைத் தேர்ந்தெடுங்கள்.'
+    }
   },
   {
-    id: 'language',
-    mood: 'idle',
-    accent: '#312E81',
-    title: {
-      english: 'English ↔ Tanglish Anytime',
-      tanglish: 'English ↔ Tanglish Eppovum Maathalaam'
-    },
-    body: {
-      english: 'Toggle the language at the top to switch sentence prompts and AI grammar explanations immediately.',
-      tanglish: 'Mela irukra toggle click panni prompt & AI explanation-a udane English alladhu Tanglish-ku maathalaam.'
-    },
-    visual: 'language'
-  },
-  {
-    id: 'tenses',
+    id: 'tense-list',
+    selector: '[data-tour="tense-list"]',
     mood: 'thinking',
     accent: '#10B981',
     title: {
-      english: 'Explore All 12 Tenses',
-      tanglish: '12 Tenses-ai Easy-ah Select Pannunga'
+      english: '2. Click Any Tense to Preview',
+      tamil: '2. எந்த Tense-ஐயும் கிளிக் செய்யுங்கள்'
     },
-    body: {
-      english: 'Switch between Past, Present, and Future. Click any tense to preview its timeline & example — then press Start Practice.',
-      tanglish: 'Past, Present, Future choose pannunga. Endha tense click pannaalum timeline & example kaatum — aprom Start Practice click pannunga.'
+    text: {
+      english: 'Click a tense here to preview its rule & example — it stays on this screen until you press Start Practice.',
+      tamil: 'இங்கு எந்த Tense-ஐயும் கிளிக் செய்து அதன் விதி மற்றும் உதாரணத்தைப் பாருங்கள்.'
     },
-    visual: 'tenses'
+    speech: {
+      english: 'Click any tense on the left to preview its timeline and example sentence.',
+      tamil: 'இடதுபுறத்தில் உள்ள எந்த டென்ஸையும் கிளிக் செய்து அதன் உதாரணத்தைப் பார்க்கலாம்.'
+    }
   },
   {
-    id: 'levels',
-    mood: 'excited',
-    accent: '#7C3AED',
+    id: 'preview-stage',
+    selector: '[data-tour="preview-stage"]',
+    mood: 'idle',
+    accent: '#312E81',
     title: {
-      english: 'Pick Basic, Medium or Hard',
-      tanglish: 'Basic, Medium, Hard Level Choose Pannunga'
+      english: '3. Timeline & Sample Sentence',
+      tamil: '3. காலக்கோடு & உதாரணம்'
     },
-    body: {
-      english: 'When you hit Start Practice, choose your comfort level. You can switch levels anytime during practice!',
-      tanglish: 'Start Practice click panna udane unga level choose pannalaam. Practice nadakkumbodhum maathikkalaam!'
+    text: {
+      english: 'See where the action sits in time, the grammar formula, and a real Tamil ↔ English example.',
+      tamil: 'வாக்கியத்தின் இலக்கண விதியையும், காலக்கோட்டையும், தமிழ் மற்றும் ஆங்கில உதாரணத்தையும் இங்கே காணலாம்.'
     },
-    visual: 'levels'
+    speech: {
+      english: 'Here you can see the visual timeline, the grammar formula, and a sample sentence.',
+      tamil: 'இங்கே காலக்கோடு, இலக்கணச் சூத்திரம், மற்றும் ஒரு மாதிரி வாக்கியத்தைப் பார்க்கலாம்.'
+    }
   },
   {
-    id: 'feedback',
+    id: 'start-practice',
+    selector: '[data-tour="start-practice"]',
     mood: 'happy',
     accent: '#10B981',
     title: {
-      english: 'Fast, Friendly AI Feedback',
-      tanglish: 'Fast & Simple AI Feedback'
+      english: '4. Start Practice & Pick Level',
+      tamil: '4. பயிற்சியைத் தொடங்குங்கள்'
     },
-    body: {
-      english: 'Get a clean celebration when you are right — and a short fix + where-to-use tip only when you make a mistake.',
-      tanglish: 'Correct-ah sonna clean celebration! Thappa sonna mattum short fix + enga use pannanum-nu simple Tanglish-la sollum.'
+    text: {
+      english: 'Press Start Practice to choose Basic, Medium, or Hard questions with instant AI feedback.',
+      tamil: 'Start Practice அழுத்தி Basic, Medium, அல்லது Hard நிலையைத் தேர்வு செய்து பயிற்சி தொடங்குங்கள்.'
     },
-    visual: 'feedback'
+    speech: {
+      english: 'Tap Start Practice to choose Basic, Medium, or Hard level and get instant AI feedback.',
+      tamil: 'Start Practice பட்டனை அழுத்தி Basic, Medium, அல்லது Hard நிலையைத் தேர்வு செய்து பயிற்சி செய்யலாம்.'
+    }
+  },
+  {
+    id: 'lang-toggle',
+    selector: '[data-tour="lang-toggle"]',
+    mood: 'excited',
+    accent: '#7C3AED',
+    title: {
+      english: '5. Switch English or Tanglish',
+      tamil: '5. English / Tanglish மாற்றுங்கள்'
+    },
+    text: {
+      english: 'Use this toggle anytime to switch practice prompts and AI explanations without losing your question.',
+      tamil: 'எப்போது வேண்டுமானாலும் இந்தப் பட்டன் மூலம் English அல்லது Tanglish விளக்கத்திற்கு மாறலாம்.'
+    },
+    speech: {
+      english: 'Switch between English and Tanglish explanations anytime using this top toggle. Happy learning!',
+      tamil: 'இந்தப் பட்டன் மூலம் எப்போதும் English அல்லது Tanglish விளக்கத்திற்கு மாறலாம். வாழ்த்துக்கள்!'
+    }
   }
 ];
 
-function StepPreviewVisual({ visual, language }: { visual: TourStep['visual']; language: Language }) {
-  const isTanglish = language === 'tanglish';
-
-  if (visual === 'welcome') {
-    return (
-      <div className="flex items-center justify-center gap-3 py-3">
-        <motion.span
-          initial={{ x: -12, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          className="font-tamil text-sm font-semibold px-3.5 py-2 rounded-2xl bg-violet-50 text-violetBrand border border-violet-200/80"
-        >
-          தமிழ்
-        </motion.span>
-        <motion.span
-          animate={{ x: [0, 4, 0] }}
-          transition={{ duration: 1.4, repeat: Infinity }}
-          className="text-indigoDeep/40 font-bold"
-        >
-          →
-        </motion.span>
-        <motion.span
-          initial={{ x: 12, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          transition={{ delay: 0.1 }}
-          className="font-display text-sm font-bold px-3.5 py-2 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200/80"
-        >
-          English
-        </motion.span>
-      </div>
-    );
-  }
-
-  if (visual === 'language') {
-    return (
-      <div className="flex flex-col items-center gap-2.5 py-2">
-        <div className="inline-flex items-center p-1 rounded-2xl bg-surfaceLav border border-indigo-100">
-          {['English', 'Tanglish'].map((label, i) => (
-            <motion.span
-              key={label}
-              animate={{
-                backgroundColor: i === (isTanglish ? 1 : 0) ? '#312E81' : 'transparent',
-                color: i === (isTanglish ? 1 : 0) ? '#FFFFFF' : '#4338CA'
-              }}
-              className="px-4 py-1.5 rounded-xl text-xs font-bold"
-            >
-              {label}
-            </motion.span>
-          ))}
-        </div>
-        <span className="text-[11px] font-medium text-indigoDeep/55">
-          {isTanglish ? '“Naan thinamum pallikku selgiren.”' : '“நான் தினமும் பள்ளிக்குச் செல்கிறேன்.”'}
-        </span>
-      </div>
-    );
-  }
-
-  if (visual === 'tenses') {
-    return (
-      <div className="flex items-center justify-center gap-2 py-3">
-        {[
-          { label: 'PAST', cls: 'bg-violet-100 text-violetBrand' },
-          { label: 'PRESENT', cls: 'bg-emerald-100 text-emerald-700' },
-          { label: 'FUTURE', cls: 'bg-indigo-100 text-indigoMid' }
-        ].map((item, i) => (
-          <motion.span
-            key={item.label}
-            animate={{ y: [0, -5, 0] }}
-            transition={{ duration: 1.8, repeat: Infinity, delay: i * 0.25 }}
-            className={`text-[11px] font-extrabold tracking-wider px-3 py-1.5 rounded-full ${item.cls}`}
-          >
-            {item.label}
-          </motion.span>
-        ))}
-      </div>
-    );
-  }
-
-  if (visual === 'levels') {
-    return (
-      <div className="flex items-center justify-center gap-2 py-3 flex-wrap">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
-          <Sprout className="h-3.5 w-3.5" /> Basic
-        </span>
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-violet-50 text-violetBrand border border-violet-200">
-          <Zap className="h-3.5 w-3.5" /> Medium
-        </span>
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-50 text-indigoMid border border-indigo-200">
-          <Flame className="h-3.5 w-3.5" /> Hard
-        </span>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex items-center justify-center gap-2.5 py-2">
-      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-        <span>100/100</span>
-      </div>
-      <div className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
-        <Sparkles className="h-3.5 w-3.5" />
-        <span>{isTanglish ? 'Short fix!' : 'Short tip!'}</span>
-      </div>
-    </div>
-  );
+interface TargetRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
 }
 
-export function WelcomeTour({ isOpen, language, onLanguageChange, onClose }: WelcomeTourProps) {
+function speakText(text: string, lang: TourVoiceLang) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    const voices = window.speechSynthesis.getVoices();
+    if (lang === 'tamil') {
+      utter.lang = 'ta-IN';
+      const taVoice = voices.find((v) => v.lang.toLowerCase().startsWith('ta'));
+      if (taVoice) utter.voice = taVoice;
+      utter.rate = 0.95;
+    } else {
+      utter.lang = 'en-IN';
+      const enVoice =
+        voices.find((v) => v.lang.toLowerCase() === 'en-in') ||
+        voices.find((v) => v.lang.toLowerCase().startsWith('en'));
+      if (enVoice) utter.voice = enVoice;
+      utter.rate = 0.98;
+    }
+    window.speechSynthesis.speak(utter);
+  } catch {
+    // ignore speech errors in unsupported browsers
+  }
+}
+
+function stopSpeech() {
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // ignore
+    }
+  }
+}
+
+export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
   const [stepIdx, setStepIdx] = useState(0);
+  const [voiceLang, setVoiceLang] = useState<TourVoiceLang>('english');
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [rect, setRect] = useState<TargetRect | null>(null);
+  const [viewport, setViewport] = useState({ w: 1280, h: 720 });
+
   const step = STEPS[stepIdx];
   const isFirst = stepIdx === 0;
   const isLast = stepIdx === STEPS.length - 1;
-  const isTanglish = language === 'tanglish';
 
+  // Reset to step 0 when opened
   useEffect(() => {
-    if (isOpen) setStepIdx(0);
+    if (isOpen) {
+      setStepIdx(0);
+    } else {
+      stopSpeech();
+    }
   }, [isOpen]);
 
+  // Measure target element rect & scroll it comfortably into view
+  const measureTarget = useCallback(() => {
+    if (!isOpen) return;
+    setViewport({ w: window.innerWidth, h: window.innerHeight });
+    const el = document.querySelector(step.selector);
+    if (!el) {
+      setRect(null);
+      return;
+    }
+    const r = el.getBoundingClientRect();
+    const pad = 10;
+    setRect({
+      top: Math.max(8, r.top - pad),
+      left: Math.max(8, r.left - pad),
+      width: Math.min(window.innerWidth - 16, r.width + pad * 2),
+      height: Math.min(window.innerHeight - 16, r.height + pad * 2)
+    });
+  }, [isOpen, step.selector]);
+
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const el = document.querySelector(step.selector);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+    }
+    const t1 = setTimeout(measureTarget, 80);
+    const t2 = setTimeout(measureTarget, 340);
+    window.addEventListener('resize', measureTarget);
+    window.addEventListener('scroll', measureTarget, true);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      window.removeEventListener('resize', measureTarget);
+      window.removeEventListener('scroll', measureTarget, true);
+    };
+  }, [isOpen, step.selector, measureTarget]);
+
+  // Narrate current step automatically (uses its own EN / தமிழ் switch — does NOT touch app language!)
+  useEffect(() => {
+    if (!isOpen) return;
+    if (voiceEnabled) {
+      const timer = setTimeout(() => {
+        speakText(step.speech[voiceLang], voiceLang);
+      }, 220);
+      return () => clearTimeout(timer);
+    }
+    stopSpeech();
+  }, [isOpen, stepIdx, voiceLang, voiceEnabled, step.speech]);
+
+  // Stop voice on unmount
+  useEffect(() => () => stopSpeech(), []);
+
+  // Keyboard shortcuts
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowRight' && stepIdx < STEPS.length - 1) setStepIdx((s) => s + 1);
-      if (e.key === 'ArrowLeft' && stepIdx > 0) setStepIdx((s) => s - 1);
+      if (e.key === 'Escape') {
+        stopSpeech();
+        onClose();
+      } else if (e.key === 'ArrowRight') {
+        if (stepIdx < STEPS.length - 1) setStepIdx((s) => s + 1);
+        else {
+          stopSpeech();
+          onClose();
+        }
+      } else if (e.key === 'ArrowLeft' && stepIdx > 0) {
+        setStepIdx((s) => s - 1);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, stepIdx, onClose]);
 
+  if (!isOpen) return null;
+
+  // Compute smart tooltip coordinates so Mozhi sits right next to the highlighted element without clipping
+  const tooltipW = Math.min(360, viewport.w - 24);
+  const isMobile = viewport.w < 768;
+
+  let tooltipStyle: { top?: number; bottom?: number; left: number; width: number };
+  if (isMobile || !rect) {
+    tooltipStyle = {
+      bottom: 16,
+      left: (viewport.w - tooltipW) / 2,
+      width: tooltipW
+    };
+  } else {
+    const spaceBelow = viewport.h - (rect.top + rect.height);
+    const spaceAbove = rect.top;
+    const spaceRight = viewport.w - (rect.left + rect.width);
+
+    if (rect.height > viewport.h * 0.35 && spaceRight > tooltipW + 30) {
+      // Place to the right of tall vertical targets (e.g. tense spine)
+      tooltipStyle = {
+        top: Math.max(20, Math.min(viewport.h - 290, rect.top + 12)),
+        left: rect.left + rect.width + 20,
+        width: tooltipW
+      };
+    } else if (spaceBelow >= 270) {
+      tooltipStyle = {
+        top: rect.top + rect.height + 16,
+        left: Math.max(16, Math.min(viewport.w - tooltipW - 16, rect.left + rect.width / 2 - tooltipW / 2)),
+        width: tooltipW
+      };
+    } else if (spaceAbove >= 270) {
+      tooltipStyle = {
+        top: Math.max(16, rect.top - 260),
+        left: Math.max(16, Math.min(viewport.w - tooltipW - 16, rect.left + rect.width / 2 - tooltipW / 2)),
+        width: tooltipW
+      };
+    } else {
+      tooltipStyle = {
+        bottom: 20,
+        left: (viewport.w - tooltipW) / 2,
+        width: tooltipW
+      };
+    }
+  }
+
+  const handleClose = () => {
+    stopSpeech();
+    onClose();
+  };
+
   const handleNext = () => {
-    if (isLast) onClose();
+    if (isLast) handleClose();
     else setStepIdx((s) => s + 1);
   };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="spotlight-tour-title">
+      {/* Click-outside catcher (keeps spotlight smoothly visible) */}
+      <div className="fixed inset-0" onClick={handleClose} />
+
+      {/* Animated Glowing Spotlight Cutout that Glides to Every Real Element */}
+      {rect ? (
         <motion.div
-          key="welcome-tour-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 bg-indigoDeep/45 backdrop-blur-sm flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="tour-step-title"
-          onClick={onClose}
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.92, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: 14 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-            onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md rounded-[2rem] bg-white border border-indigo-100 shadow-2xl p-6 sm:p-7 overflow-hidden"
-          >
-            {/* Subtle celebration burst on final step */}
-            {isLast && <CelebrationBurst />}
+          initial={false}
+          animate={{
+            top: rect.top,
+            left: rect.left,
+            width: rect.width,
+            height: rect.height
+          }}
+          transition={{ type: 'spring', stiffness: 280, damping: 28 }}
+          className="fixed rounded-3xl pointer-events-none border-2 border-white/90"
+          style={{
+            boxShadow: '0 0 0 9999px rgba(15, 13, 42, 0.62), 0 0 0 6px rgba(124, 58, 237, 0.45)'
+          }}
+        />
+      ) : (
+        <div className="fixed inset-0 bg-indigoDeep/60 backdrop-blur-[2px] pointer-events-none" />
+      )}
 
-            {/* Top Bar: Step counter + quick language switch + close */}
-            <div className="flex items-center justify-between gap-2 mb-5">
-              <span className="text-[11px] font-extrabold uppercase tracking-widest text-violetBrand bg-violet-50 px-2.5 py-1 rounded-full">
-                {stepIdx + 1} / {STEPS.length}
-              </span>
+      {/* Gliding Mozhi Coachmark Tooltip */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.92 }}
+        animate={{
+          opacity: 1,
+          scale: 1,
+          top: tooltipStyle.top ?? 'auto',
+          bottom: tooltipStyle.bottom ?? 'auto',
+          left: tooltipStyle.left
+        }}
+        transition={{ type: 'spring', stiffness: 300, damping: 28 }}
+        style={{ width: tooltipStyle.width }}
+        onClick={(e) => e.stopPropagation()}
+        className="fixed z-10 rounded-[1.75rem] bg-white border border-indigo-100 shadow-2xl p-4 sm:p-5 space-y-3.5"
+      >
+        {/* Top Row: Step Badge + Independent EN/தமிழ் Voice Toggle + Audio Mute + Close */}
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-extrabold uppercase tracking-widest text-violetBrand bg-violet-50 px-2.5 py-1 rounded-full">
+            {stepIdx + 1} / {STEPS.length}
+          </span>
 
-              <div className="flex items-center gap-2">
-                <div className="inline-flex p-0.5 rounded-xl bg-surfaceLav border border-indigo-100">
-                  {(['english', 'tanglish'] as Language[]).map((lang) => (
-                    <button
-                      key={lang}
-                      type="button"
-                      onClick={() => onLanguageChange(lang)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
-                        language === lang
-                          ? 'bg-indigoDeep text-white'
-                          : 'text-indigoDeep/55 hover:text-indigoDeep'
-                      }`}
-                    >
-                      {lang === 'english' ? 'EN' : 'Tanglish'}
-                    </button>
-                  ))}
-                </div>
-
+          <div className="flex items-center gap-1.5">
+            {/* Independent Tour Voice Language (does NOT change app's practice toggle!) */}
+            <div className="inline-flex p-0.5 rounded-xl bg-surfaceLav border border-indigo-100">
+              {(['english', 'tamil'] as TourVoiceLang[]).map((vl) => (
                 <button
+                  key={vl}
                   type="button"
-                  onClick={onClose}
-                  aria-label="Skip tour"
-                  className="h-8 w-8 rounded-full grid place-items-center text-indigoDeep/45 hover:text-indigoDeep hover:bg-surfaceLav transition-colors"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Animated Step Content */}
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={`${step.id}-${language}`}
-                initial={{ opacity: 0, x: 18 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -18 }}
-                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                className="text-center space-y-3"
-              >
-                <div className="flex justify-center">
-                  <MozhiMascot mood={step.mood} size="lg" accentColor={step.accent} />
-                </div>
-
-                <h2 id="tour-step-title" className="font-display text-2xl font-extrabold text-indigoDeep leading-tight">
-                  {step.title[language]}
-                </h2>
-
-                <p className="text-sm text-indigoDeep/68 leading-relaxed px-1">
-                  {step.body[language]}
-                </p>
-
-                <StepPreviewVisual visual={step.visual} language={language} />
-              </motion.div>
-            </AnimatePresence>
-
-            {/* Progress Dots */}
-            <div className="flex items-center justify-center gap-1.5 my-5">
-              {STEPS.map((s, i) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  aria-label={`Go to step ${i + 1}`}
-                  onClick={() => setStepIdx(i)}
-                  className={`h-2 rounded-full transition-all duration-200 ${
-                    i === stepIdx ? 'w-6 bg-violetBrand' : 'w-2 bg-indigo-200 hover:bg-indigo-300'
+                  onClick={() => setVoiceLang(vl)}
+                  className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition-colors ${
+                    voiceLang === vl
+                      ? 'bg-indigoDeep text-white'
+                      : 'text-indigoDeep/55 hover:text-indigoDeep'
                   }`}
-                />
+                >
+                  {vl === 'english' ? 'EN' : 'தமிழ்'}
+                </button>
               ))}
             </div>
 
-            {/* Bottom Controls */}
-            <div className="flex items-center justify-between gap-3">
-              {isFirst ? (
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="text-xs font-semibold text-indigoDeep/45 hover:text-indigoDeep px-2 py-2 transition-colors"
-                >
-                  {isTanglish ? 'Skip pannu' : 'Skip tour'}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setStepIdx((s) => s - 1)}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigoDeep/65 hover:text-indigoDeep px-3 py-2 rounded-xl hover:bg-surfaceLav transition-colors"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span>Back</span>
-                </button>
-              )}
+            <button
+              type="button"
+              onClick={() => {
+                if (voiceEnabled) {
+                  stopSpeech();
+                  setVoiceEnabled(false);
+                } else {
+                  setVoiceEnabled(true);
+                  speakText(step.speech[voiceLang], voiceLang);
+                }
+              }}
+              title={voiceEnabled ? 'Mute voice' : 'Play voice'}
+              aria-label={voiceEnabled ? 'Mute tour voice' : 'Unmute tour voice'}
+              className="h-7 w-7 rounded-full grid place-items-center bg-surfaceLav text-indigoDeep/70 hover:text-violetBrand transition-colors"
+            >
+              {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+            </button>
 
-              <motion.button
-                type="button"
-                onClick={handleNext}
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full font-display text-sm font-bold text-white bg-gradient-to-r from-indigoDeep via-indigoMid to-violetBrand shadow-glow"
+            <button
+              type="button"
+              onClick={handleClose}
+              aria-label="Skip tour"
+              className="h-7 w-7 rounded-full grid place-items-center text-indigoDeep/45 hover:text-indigoDeep hover:bg-surfaceLav transition-colors"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Mascot + Message */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`${step.id}-${voiceLang}`}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18 }}
+            className="flex items-start gap-3"
+          >
+            <MozhiMascot mood={step.mood} size="sm" accentColor={step.accent} />
+            <div className="min-w-0 space-y-1">
+              <h3
+                id="spotlight-tour-title"
+                className={`font-display text-base font-extrabold text-indigoDeep leading-snug ${
+                  voiceLang === 'tamil' ? 'font-tamil' : ''
+                }`}
               >
-                <span>{isLast ? (isTanglish ? 'Start Pannalam!' : "Let's Start!") : 'Next'}</span>
-                <ArrowRight className="h-4 w-4" />
-              </motion.button>
+                {step.title[voiceLang]}
+              </h3>
+              <p
+                className={`text-xs sm:text-[13px] text-indigoDeep/70 leading-relaxed ${
+                  voiceLang === 'tamil' ? 'font-tamil' : ''
+                }`}
+              >
+                {step.text[voiceLang]}
+              </p>
             </div>
           </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+        </AnimatePresence>
+
+        {/* Footer Controls */}
+        <div className="flex items-center justify-between gap-2 pt-1">
+          {isFirst ? (
+            <button
+              type="button"
+              onClick={handleClose}
+              className="text-xs font-semibold text-indigoDeep/45 hover:text-indigoDeep px-2 py-1.5"
+            >
+              {voiceLang === 'tamil' ? 'தவிர்' : 'Skip'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setStepIdx((s) => s - 1)}
+              className="inline-flex items-center gap-1 text-xs font-bold text-indigoDeep/65 hover:text-indigoDeep px-2.5 py-1.5 rounded-xl hover:bg-surfaceLav"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back</span>
+            </button>
+          )}
+
+          {/* Tiny step dots */}
+          <div className="flex items-center gap-1">
+            {STEPS.map((s, i) => (
+              <span
+                key={s.id}
+                className={`h-1.5 rounded-full transition-all duration-200 ${
+                  i === stepIdx ? 'w-4 bg-violetBrand' : 'w-1.5 bg-indigo-200'
+                }`}
+              />
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleNext}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full font-display text-xs font-bold text-white bg-gradient-to-r from-indigoDeep to-violetBrand shadow-sm hover:brightness-110 active:scale-[0.97] transition-all"
+          >
+            <span>{isLast ? (voiceLang === 'tamil' ? 'தொடங்கு!' : 'Got it!') : 'Next'}</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </motion.div>
+    </div>
   );
 }

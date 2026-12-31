@@ -13,16 +13,18 @@ export function App() {
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('easy');
   const [isTourOpen, setIsTourOpen] = useState(false);
 
-  // Auto-open the animated tour once for first-time visitors
+  // Auto-open the animated spotlight tour ONLY when entering inside the app (tenses screen) for the first time
   useEffect(() => {
+    if (screen !== 'tenses') return;
     try {
       if (!localStorage.getItem(TOUR_STORAGE_KEY)) {
-        setIsTourOpen(true);
+        const t = setTimeout(() => setIsTourOpen(true), 320);
+        return () => clearTimeout(t);
       }
     } catch {
       // ignore storage errors
     }
-  }, []);
+  }, [screen]);
 
   const handleCloseTour = () => {
     setIsTourOpen(false);
@@ -72,7 +74,6 @@ export function App() {
               language={language}
               onLanguageChange={setLanguage}
               onStart={handleGoTenses}
-              onOpenTour={() => setIsTourOpen(true)}
             />
           </motion.div>
         )}
@@ -113,11 +114,9 @@ export function App() {
           </motion.div>
         )}
 
-        {/* Animated First-Time Welcome Tour */}
+        {/* Animated Spotlight Coachmark Tour (only inside app, with independent EN/தமிழ் voice!) */}
         <WelcomeTour
           isOpen={isTourOpen}
-          language={language}
-          onLanguageChange={setLanguage}
           onClose={handleCloseTour}
         />
       </div>
