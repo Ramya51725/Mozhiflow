@@ -229,10 +229,10 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
   const tooltipRef = useRef<HTMLDivElement | null>(null);
   const [tooltipH, setTooltipH] = useState(220);
 
-  // Track real tooltip height so it never clips or overlaps viewport edges
+  // Track real natural tooltip height so placement picks a side that truly fits without overlapping
   useLayoutEffect(() => {
     if (!isOpen || !tooltipRef.current) return;
-    const h = tooltipRef.current.offsetHeight;
+    const h = Math.min(tooltipRef.current.scrollHeight + 2, window.innerHeight - 24);
     if (h > 80 && Math.abs(h - tooltipH) > 4) setTooltipH(h);
   }, [isOpen, stepIdx, voiceLang, tooltipH]);
 
@@ -339,33 +339,90 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
 
   if (!isOpen) return null;
 
-  // Compute strictly numeric { top, left, width } — NEVER mix top/bottom or 'auto'!
-  const tooltipW = Math.min(365, Math.max(260, viewport.w - 24));
-  const safeH = Math.min(tooltipH, viewport.h - 24);
-  const isMobile = viewport.w < 768;
-  const clampX = (val: number) => Math.max(12, Math.min(viewport.w - tooltipW - 12, val));
-  const clampY = (val: number) => Math.max(12, Math.min(viewport.h - safeH - 12, val));
+  // Compute strictly NON-OVERLAPPING numeric { x, y, width, maxHeight } on all 4 sides (below / above / right / left).
+  const margin = 12;
+  const gap = 18;
+  const tooltipW = Math.min(340, Math.max(256, viewport.w - margin * 2));
+  const estH = Math.min(tooltipH, viewport.h - margin * 2);
+  const clampX = (val: number) => Math.max(margin, Math.min(viewport.w - tooltipW - margin, val));
+  const clampY = (val: number, h: number) => Math.max(margin, Math.min(viewport.h - h - margin, val));
 
   let tooltipX = clampX((viewport.w - tooltipW) / 2);
-  let tooltipY = clampY(viewport.h - safeH - 16);
+  let tooltipY = clampY(viewport.h - estH - margin, estH);
+  let maxTooltipH = viewport.h - margin * 2;
 
-  if (!isMobile && rect) {
-    const spaceBelow = viewport.h - (rect.top + rect.height);
-    const spaceAbove = rect.top;
-    const spaceRight = viewport.w - (rect.left + rect.width);
+  if (rect) {
+    const rTop = rect.top;
+    const rBottom = rect.top + rect.height;
+    const rLeft = rect.left;
+    const rRight = rect.left + rect.width;
 
-    if (rect.height > viewport.h * 0.32 && spaceRight > tooltipW + 28) {
-      tooltipX = clampX(rect.left + rect.width + 18);
-      tooltipY = clampY(rect.top + rect.height / 2 - safeH / 2);
-    } else if (spaceBelow >= safeH + 22) {
-      tooltipX = clampX(rect.left + rect.width / 2 - tooltipW / 2);
-      tooltipY = clampY(rect.top + rect.height + 14);
-    } else if (spaceAbove >= safeH + 22) {
-      tooltipX = clampX(rect.left + rect.width / 2 - tooltipW / 2);
-      tooltipY = clampY(rect.top - safeH - 14);
+    const spaceBelow = viewport.h - rBottom - gap - margin;
+    const spaceAbove = rTop - gap - margin;
+    const spaceRight = viewport.w - rRight - gap - margin;
+    const spaceLeft = rLeft - gap - margin;
+
+    const candidates: { side: 'below' | 'above' | 'right' | 'left'; score: number; x: number; y: number; maxH: number }[] = [];
+
+    if (spaceBelow >= estH) {
+      candidates.push({
+        side: 'below',
+        score: spaceBelow,
+        x: clampX(rLeft + rect.width / 2 - tooltipW / 2),
+        y: rBottom + gap,
+        maxH: spaceBelow
+      });
+    }
+    if (spaceAbove >= estH) {
+      candidates.push({
+        side: 'above',
+        score: spaceAbove,
+        x: clampX(rLeft + rect.width / 2 - tooltipW / 2),
+        y: rTop - estH - gap,
+        maxH: spaceAbove
+      });
+    }
+    if (spaceRight >= tooltipW) {
+      candidates.push({
+        side: 'right',
+        score: spaceRight + 100, // prefer clean side-by-side placement for tall blocks
+        x: rRight + gap,
+        y: clampY(rTop + rect.height / 2 - estH / 2, estH),
+        maxH: viewport.h - margin * 2
+      });
+    }
+    if (spaceLeft >= tooltipW) {
+      candidates.push({
+        side: 'left',
+        score: spaceLeft + 100,
+        x: rLeft - tooltipW - gap,
+        y: clampY(rTop + rect.height / 2 - estH / 2, estH),
+        maxH: viewport.h - margin * 2
+      });
+    }
+
+    if (candidates.length > 0) {
+      // Pick best non-overlapping side
+      const preferOrder = rect.height > viewport.h * 0.28
+        ? ['left', 'right', 'below', 'above']
+        : ['below', 'above', 'left', 'right'];
+      const chosen =
+        preferOrder.map((s) => candidates.find((c) => c.side === s)).find(Boolean) ||
+        candidates.sort((a, b) => b.score - a.score)[0];
+
+      tooltipX = chosen.x;
+      tooltipY = clampY(chosen.y, Math.min(estH, chosen.maxH));
+      maxTooltipH = Math.max(88, chosen.maxH);
     } else {
+      // Ultra-tight screen (small mobile): place STRICTLY in the bigger free area above OR below — zero overlap!
+      if (spaceBelow >= spaceAbove) {
+        maxTooltipH = Math.max(0, spaceBelow);
+        tooltipY = rBottom + gap;
+      } else {
+        maxTooltipH = Math.max(0, spaceAbove);
+        tooltipY = margin;
+      }
       tooltipX = clampX((viewport.w - tooltipW) / 2);
-      tooltipY = clampY(viewport.h - safeH - 16);
     }
   }
 
@@ -423,9 +480,9 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
         initial={{ opacity: 0, scale: 0.94, x: tooltipX, y: tooltipY }}
         animate={{ opacity: 1, scale: 1, x: tooltipX, y: tooltipY }}
         transition={{ type: 'spring', stiffness: 320, damping: 30, mass: 0.8 }}
-        style={{ top: 0, left: 0, width: tooltipW }}
+        style={{ top: 0, left: 0, width: tooltipW, maxHeight: maxTooltipH }}
         onClick={(e) => e.stopPropagation()}
-        className="fixed z-10 max-h-[calc(100vh-24px)] overflow-y-auto rounded-[1.75rem] bg-white border border-indigo-100 shadow-2xl p-4 sm:p-5 space-y-3.5"
+        className="fixed z-10 overflow-y-auto rounded-[1.75rem] bg-white border border-indigo-100 shadow-2xl p-4 space-y-3"
       >
         {/* Top Row: Step Badge + Independent EN/தமிழ் Voice Toggle + Replay + Mute + Close */}
         <div className="flex items-center justify-between gap-2">
