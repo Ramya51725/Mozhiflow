@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeSentence, TenseId } from '../types';
+import { EXTRA_SENTENCES } from './extraSentences';
 
 export const SENTENCES: PracticeSentence[] = [
   // ================= 1. SIMPLE PRESENT (10) =================
@@ -143,7 +144,8 @@ export const SENTENCES: PracticeSentence[] = [
   { id: 'fpc-7', tenseId: 'future-perfect-continuous', difficulty: 'medium', tamil: 'இரவு 8 மணிக்குள் நாங்கள் நான்கு மணி நேரமாகப் பயணம் செய்து கொண்டிருப்போம்.', tanglish: 'Iravu 8 manikkul naangal naangu mani neramaaga payanam seydhu kondiruppom.', englishRef: 'By 8 PM, we will have been traveling for four hours.' },
   { id: 'fpc-8', tenseId: 'future-perfect-continuous', difficulty: 'medium', tamil: 'மதியம் 12 மணிக்கு அவர்கள் காலை முதல் விளையாடிக் கொண்டிருப்பார்கள்.', tanglish: 'Madhiyam 12 manikku avargal kaalai mudhal vilaiyaadi kondiruppaargal.', englishRef: 'At noon, they will have been playing since morning.' },
   { id: 'fpc-9', tenseId: 'future-perfect-continuous', difficulty: 'hard', tamil: 'அடுத்த ஜனவரிக்குள் நாங்கள் இந்தத் திட்டத்தில் இரண்டு ஆண்டுகளாகப் பணியாற்றி வருவோம்.', tanglish: 'Adutha Januarykkul naangal indha thittaththil irandu aandugalaaga paniyaatri varuvom.', englishRef: 'By next January, we will have been working on this project for two years.' },
-  { id: 'fpc-10', tenseId: 'future-perfect-continuous', difficulty: 'hard', tamil: '2027 ஆம் ஆண்டில் அந்த விஞ்ஞானிகள் இந்த ஆராய்ச்சியில் ஒரு தசாப்தமாக ஈடுபட்டு வருவார்கள்.', tanglish: '2027 aam aandil andha vignaanigal indha aaraaychiyil oru thasaabdhamaaga eedupattu varuvaargal.', englishRef: 'In 2027, those scientists will have been working on this research for a decade.' }
+  { id: 'fpc-10', tenseId: 'future-perfect-continuous', difficulty: 'hard', tamil: '2027 ஆம் ஆண்டில் அந்த விஞ்ஞானிகள் இந்த ஆராய்ச்சியில் ஒரு தசாப்தமாக ஈடுபட்டு வருவார்கள்.', tanglish: '2027 aam aandil andha vignaanigal indha aaraaychiyil oru thasaabdhamaaga eedupattu varuvaargal.', englishRef: 'In 2027, those scientists will have been working on this research for a decade.' },
+  ...EXTRA_SENTENCES
 ];
 
 export function getSentencesForTense(tenseId: TenseId, difficulty?: Difficulty): PracticeSentence[] {

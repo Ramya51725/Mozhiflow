@@ -13,6 +13,7 @@ import { StreakBadge } from '../components/StreakBadge';
 import { TamilSentenceCard } from '../components/TamilSentenceCard';
 import { getSentencesForTense } from '../data/sentences';
 import { evaluateSentence } from '../services/evaluationApi';
+import { buildUniqueDeck, markQuestionSeen } from '../services/questionHistory';
 import type { AuthUser, Difficulty, EvaluationResult, Language, PracticeSentence, TenseMeta, UserStreak } from '../types';
 
 interface PracticePageProps {
@@ -38,14 +39,7 @@ const LEVEL_TABS: { id: Difficulty; label: string }[] = [
   { id: 'hard', label: 'Hard' }
 ];
 
-function shuffleDeck(items: PracticeSentence[]): PracticeSentence[] {
-  const arr = [...items];
-  for (let i = arr.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
+const ROUND_SIZE = 4;
 
 export function PracticePage({
   tense,
@@ -63,10 +57,14 @@ export function PracticePage({
   onOpenLeaderboard,
   onLogout
 }: PracticePageProps) {
-  // Exact finite shuffled deck: if level has 4 questions, user sees ALL 4 exactly once (zero repeats!)
-  const [deck, setDeck] = useState<PracticeSentence[]>(() =>
-    shuffleDeck(getSentencesForTense(tense.id, difficulty))
+  const userKey = user ? String(user.user_id) : 'guest';
+  const lastSeenIdRef = useRef<string | null>(null);
+
+  // Strictly unique deck: serves UNSEEN questions across rounds & page reloads!
+  const [deckState, setDeckState] = useState<{ deck: PracticeSentence[]; startedFreshCycle: boolean }>(() =>
+    buildUniqueDeck(getSentencesForTense(tense.id, difficulty), userKey, tense.id, difficulty, ROUND_SIZE)
   );
+  const deck = deckState.deck;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [translationCorrect, setTranslationCorrect] = useState(0);
   const [showBonusGame, setShowBonusGame] = useState(false);
@@ -146,6 +144,8 @@ export function PracticePage({
       });
       setEvalCache({ [language]: result });
       setEvaluation(result);
+      markQuestionSeen(userKey, tense.id, difficulty, currentSentence.id);
+      lastSeenIdRef.current = currentSentence.id;
       if (result.is_correct) setTranslationCorrect((c) => c + 1);
       onActivity();
     } catch (err) {
@@ -178,7 +178,16 @@ export function PracticePage({
 
   const handlePlayAgain = () => {
     switchReqIdRef.current += 1;
-    setDeck(shuffleDeck(getSentencesForTense(tense.id, difficulty)));
+    setDeckState(
+      buildUniqueDeck(
+        getSentencesForTense(tense.id, difficulty),
+        userKey,
+        tense.id,
+        difficulty,
+        ROUND_SIZE,
+        lastSeenIdRef.current
+      )
+    );
     setCurrentIndex(0);
     setTranslationCorrect(0);
     setShowBonusGame(false);
