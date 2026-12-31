@@ -4,12 +4,12 @@ const audioCache = new Map();
 const MAX_CACHE_ENTRIES = 50;
 
 const NEURAL_VOICES = {
-  english: 'en-IN-NeerjaExpressiveNeural',
+  english: 'en-US-EmmaMultilingualNeural',
   tamil: 'ta-IN-PallaviNeural'
 };
 
 const FALLBACK_VOICES = {
-  english: 'en-IN-NeerjaNeural',
+  english: 'en-IN-NeerjaExpressiveNeural',
   tamil: 'ta-IN-PallaviNeural'
 };
 
@@ -86,8 +86,8 @@ export async function synthesizeSpeechBuffer(text, lang = 'english') {
     return audioCache.get(cacheKey);
   }
 
-  // Upbeat, natural friendly female speaking pace (never slow/dragging!)
-  const rate = safeLang === 'tamil' ? '+12%' : '+10%';
+  // Bold, warm, energetic human female pace
+  const rate = safeLang === 'tamil' ? '+18%' : '+14%';
   let combined;
 
   try {

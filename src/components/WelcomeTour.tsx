@@ -122,9 +122,37 @@ interface TargetRect {
   height: number;
 }
 
-// Single shared audio controller so old narration stops immediately on step/language change
+// Shared audio controller + preloaded clip cache for instant 0ms step & language switching
 let activeAudio: HTMLAudioElement | null = null;
 let playTicket = 0;
+const preloadedAudio = new Map<string, HTMLAudioElement>();
+
+function buildTtsUrl(text: string, lang: TourVoiceLang) {
+  return `/api/tts?v=3&lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(text)}`;
+}
+
+function getOrPreloadAudio(text: string, lang: TourVoiceLang): HTMLAudioElement {
+  const url = buildTtsUrl(text, lang);
+  let audio = preloadedAudio.get(url);
+  if (!audio) {
+    audio = new Audio();
+    audio.preload = 'auto';
+    audio.src = url;
+    audio.load();
+    preloadedAudio.set(url, audio);
+  }
+  return audio;
+}
+
+function preloadAllTourClips() {
+  if (typeof window === 'undefined') return;
+  // Preload active language first (English), then Tamil in background
+  for (const lang of ['english', 'tamil'] as TourVoiceLang[]) {
+    for (const s of STEPS) {
+      getOrPreloadAudio(s.speech[lang], lang);
+    }
+  }
+}
 
 function stopSpeech() {
   playTicket += 1;
@@ -173,12 +201,11 @@ function fallbackBrowserSpeak(text: string, lang: TourVoiceLang) {
 async function speakText(text: string, lang: TourVoiceLang) {
   stopSpeech();
   const ticket = playTicket;
-  const url = `/api/tts?v=2&lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(text)}`;
 
   try {
-    const audio = new Audio(url);
-    // Keep snappy, natural conversational speed even if fallback audio plays
-    audio.playbackRate = lang === 'tamil' ? 1.08 : 1.06;
+    const audio = getOrPreloadAudio(text, lang);
+    audio.currentTime = 0;
+    audio.playbackRate = 1.04;
     activeAudio = audio;
     audio.onerror = () => {
       if (ticket !== playTicket) return;
@@ -204,10 +231,11 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
   const isFirst = stepIdx === 0;
   const isLast = stepIdx === STEPS.length - 1;
 
-  // Reset to step 0 when opened
+  // Preload all EN & Tamil clips immediately when tour opens so switching is instant (0ms)!
   useEffect(() => {
     if (isOpen) {
       setStepIdx(0);
+      preloadAllTourClips();
     } else {
       stopSpeech();
     }
@@ -250,13 +278,13 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
     };
   }, [isOpen, step.selector, measureTarget]);
 
-  // Narrate current step automatically using /api/tts female voice (independent of app language!)
+  // Narrate current step immediately (0ms from preloaded cache, independent of app language!)
   useEffect(() => {
     if (!isOpen) return;
     if (voiceEnabled) {
       const timer = setTimeout(() => {
         speakText(step.speech[voiceLang], voiceLang);
-      }, 220);
+      }, 60);
       return () => clearTimeout(timer);
     }
     stopSpeech();
