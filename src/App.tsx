@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { MotionConfig, motion } from 'framer-motion';
-import { TOUR_STORAGE_KEY, WelcomeTour } from './components/WelcomeTour';
+import { WelcomeTour } from './components/WelcomeTour';
 import { HomePage } from './pages/HomePage';
 import { PracticePage } from './pages/PracticePage';
 import { TenseSelectPage } from './pages/TenseSelectPage';
@@ -13,26 +13,8 @@ export function App() {
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('easy');
   const [isTourOpen, setIsTourOpen] = useState(false);
 
-  // Auto-open the animated spotlight tour ONLY when entering inside the app (tenses screen) for the first time
-  useEffect(() => {
-    if (screen !== 'tenses') return;
-    try {
-      if (!localStorage.getItem(TOUR_STORAGE_KEY)) {
-        const t = setTimeout(() => setIsTourOpen(true), 320);
-        return () => clearTimeout(t);
-      }
-    } catch {
-      // ignore storage errors
-    }
-  }, [screen]);
-
   const handleCloseTour = () => {
     setIsTourOpen(false);
-    try {
-      localStorage.setItem(TOUR_STORAGE_KEY, '1');
-    } catch {
-      // ignore storage errors
-    }
   };
 
   const handleSelectTense = (tense: TenseMeta, difficulty: Difficulty) => {
@@ -42,12 +24,16 @@ export function App() {
     window.scrollTo(0, 0);
   };
 
-  const handleGoTenses = () => {
+  const handleGoTenses = (autoTour = false) => {
     setScreen('tenses');
     window.scrollTo(0, 0);
+    if (autoTour) {
+      setTimeout(() => setIsTourOpen(true), 240);
+    }
   };
 
   const handleGoHome = () => {
+    setIsTourOpen(false);
     setScreen('home');
     window.scrollTo(0, 0);
   };
@@ -73,7 +59,7 @@ export function App() {
             <HomePage
               language={language}
               onLanguageChange={setLanguage}
-              onStart={handleGoTenses}
+              onStart={() => handleGoTenses(true)}
             />
           </motion.div>
         )}
@@ -108,7 +94,7 @@ export function App() {
               onDifficultyChange={setSelectedDifficulty}
               language={language}
               onLanguageChange={setLanguage}
-              onBackToTenses={handleGoTenses}
+              onBackToTenses={() => handleGoTenses(false)}
               onGoHome={handleGoHome}
             />
           </motion.div>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Flame, HelpCircle, Shuffle, Sprout, X, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Compass, Flame, Shuffle, Sprout, X, Zap } from 'lucide-react';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { MozhiFlowLogo } from '../components/MozhiFlowLogo';
 import { MozhiMascot } from '../components/MozhiMascot';
@@ -313,11 +313,12 @@ export function TenseSelectPage({
           <button
             type="button"
             onClick={onOpenTour}
-            title={isTanglish ? 'App tour paarunga' : 'Take app tour'}
-            aria-label="Open guided tour"
-            className="h-9 w-9 rounded-full grid place-items-center bg-white/80 border border-indigo-100 text-indigoDeep/65 hover:text-violetBrand shadow-sm transition-colors"
+            title={isTanglish ? 'App tour paarunga' : 'Start guided tour'}
+            aria-label="Start guided tour"
+            className="h-9 px-2.5 sm:px-3 rounded-full inline-flex items-center gap-1.5 bg-white/85 border border-indigo-100 text-indigoDeep/70 hover:text-violetBrand hover:border-violet-200 shadow-sm transition-colors"
           >
-            <HelpCircle className="h-4 w-4" />
+            <Compass className="h-4 w-4 text-violetBrand" />
+            <span className="hidden sm:inline text-xs font-bold">Tour</span>
           </button>
           <motion.button
             type="button"
