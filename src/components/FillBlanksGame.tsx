@@ -16,6 +16,7 @@ interface FillBlanksGameProps {
   onBackToTenses: () => void;
   onNextLevel?: () => void;
   nextLevelLabel?: string;
+  onActivity?: () => void;
 }
 
 export function FillBlanksGame({
@@ -27,7 +28,8 @@ export function FillBlanksGame({
   onPlayAgain,
   onBackToTenses,
   onNextLevel,
-  nextLevelLabel
+  nextLevelLabel,
+  onActivity
 }: FillBlanksGameProps) {
   const isTanglish = language === 'tanglish';
   const items = useMemo(() => getFillBlanks(tense.id, difficulty), [tense.id, difficulty]);
@@ -45,6 +47,7 @@ export function FillBlanksGame({
     if (selected !== null) return;
     setSelected(opt);
     if (opt === current.answer) setGameScore((s) => s + 1);
+    onActivity?.();
   };
 
   const handleNext = () => {

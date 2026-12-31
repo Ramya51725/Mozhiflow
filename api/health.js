@@ -1,3 +1,4 @@
+import { getDatabaseMode, isDatabaseConfigured } from '../server/authService.js';
 import { getOpenRouterModel, isOpenRouterConfigured } from '../server/openRouterService.js';
 
 export default function handler(_req, res) {
@@ -6,6 +7,8 @@ export default function handler(_req, res) {
     app: 'MozhiFlow',
     provider: 'openrouter',
     configured: isOpenRouterConfigured(),
+    supabaseConfigured: isDatabaseConfigured(),
+    databaseMode: getDatabaseMode(),
     model: getOpenRouterModel()
   });
 }

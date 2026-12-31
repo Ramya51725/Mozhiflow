@@ -3,15 +3,32 @@ import { ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { MozhiFlowLogo } from '../components/MozhiFlowLogo';
 import { MozhiMascot } from '../components/MozhiMascot';
-import type { Language } from '../types';
+import { StreakBadge } from '../components/StreakBadge';
+import type { AuthUser, Language, UserStreak } from '../types';
 
 interface HomePageProps {
   language: Language;
   onLanguageChange: (lang: Language) => void;
   onStart: () => void;
+  user: AuthUser | null;
+  streak: UserStreak | null;
+  onOpenLogin: () => void;
+  onOpenSignup: () => void;
+  onOpenLeaderboard: () => void;
+  onLogout: () => void;
 }
 
-export function HomePage({ language, onLanguageChange, onStart }: HomePageProps) {
+export function HomePage({
+  language,
+  onLanguageChange,
+  onStart,
+  user,
+  streak,
+  onOpenLogin,
+  onOpenSignup,
+  onOpenLeaderboard,
+  onLogout
+}: HomePageProps) {
   const isTanglish = language === 'tanglish';
 
   return (
@@ -19,7 +36,17 @@ export function HomePage({ language, onLanguageChange, onStart }: HomePageProps)
       {/* Minimal Header */}
       <header className="w-full max-w-6xl mx-auto px-4 sm:px-8 py-4 sm:py-6 flex items-center justify-between gap-2 sm:gap-4">
         <MozhiFlowLogo size="sm" />
-        <LanguageSelector language={language} onChange={onLanguageChange} size="sm" />
+        <div className="flex items-center gap-2 sm:gap-3">
+          <LanguageSelector language={language} onChange={onLanguageChange} size="sm" />
+          <StreakBadge
+            user={user}
+            streak={streak}
+            onOpenLogin={onOpenLogin}
+            onOpenSignup={onOpenSignup}
+            onOpenLeaderboard={onOpenLeaderboard}
+            onLogout={onLogout}
+          />
+        </div>
       </header>
 
       {/* Hero Content */}
@@ -32,7 +59,11 @@ export function HomePage({ language, onLanguageChange, onStart }: HomePageProps)
         >
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-indigo-100 shadow-soft text-xs font-semibold text-violetBrand">
             <Sparkles className="h-3.5 w-3.5" />
-            <span>12 English Tenses · AI Grammar Feedback</span>
+            <span>
+              {user
+                ? `Welcome back, ${(user.name || user.email.split('@')[0]).split(/\s+/)[0]}!`
+                : '12 English Tenses · AI Grammar Feedback'}
+            </span>
           </div>
 
           <div className="space-y-4">

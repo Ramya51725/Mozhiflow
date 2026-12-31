@@ -9,10 +9,11 @@ import { LanguageSelector } from '../components/LanguageSelector';
 import { MozhiFlowLogo } from '../components/MozhiFlowLogo';
 import { MozhiMascot, type MascotMood } from '../components/MozhiMascot';
 import { ProgressIndicator } from '../components/ProgressIndicator';
+import { StreakBadge } from '../components/StreakBadge';
 import { TamilSentenceCard } from '../components/TamilSentenceCard';
 import { getSentencesForTense } from '../data/sentences';
 import { evaluateSentence } from '../services/evaluationApi';
-import type { Difficulty, EvaluationResult, Language, PracticeSentence, TenseMeta } from '../types';
+import type { AuthUser, Difficulty, EvaluationResult, Language, PracticeSentence, TenseMeta, UserStreak } from '../types';
 
 interface PracticePageProps {
   tense: TenseMeta;
@@ -22,6 +23,13 @@ interface PracticePageProps {
   onLanguageChange: (lang: Language) => void;
   onBackToTenses: () => void;
   onGoHome: () => void;
+  onActivity: () => void;
+  user: AuthUser | null;
+  streak: UserStreak | null;
+  onOpenLogin: () => void;
+  onOpenSignup: () => void;
+  onOpenLeaderboard: () => void;
+  onLogout: () => void;
 }
 
 const LEVEL_TABS: { id: Difficulty; label: string }[] = [
@@ -46,7 +54,14 @@ export function PracticePage({
   language,
   onLanguageChange,
   onBackToTenses,
-  onGoHome
+  onGoHome,
+  onActivity,
+  user,
+  streak,
+  onOpenLogin,
+  onOpenSignup,
+  onOpenLeaderboard,
+  onLogout
 }: PracticePageProps) {
   // Exact finite shuffled deck: if level has 4 questions, user sees ALL 4 exactly once (zero repeats!)
   const [deck, setDeck] = useState<PracticeSentence[]>(() =>
@@ -132,6 +147,7 @@ export function PracticePage({
       setEvalCache({ [language]: result });
       setEvaluation(result);
       if (result.is_correct) setTranslationCorrect((c) => c + 1);
+      onActivity();
     } catch (err) {
       setErrorMessage(
         err instanceof Error
@@ -193,7 +209,17 @@ export function PracticePage({
       <header className="sticky top-0 z-20 bg-surfaceLav/85 backdrop-blur-md border-b border-indigo-100/70">
         <div className="w-full max-w-4xl mx-auto px-4 sm:px-8 h-14 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4">
           <MozhiFlowLogo onClick={onGoHome} size="sm" />
-          <LanguageSelector language={language} onChange={onLanguageChange} size="sm" />
+          <div className="flex items-center gap-2 sm:gap-3">
+            <LanguageSelector language={language} onChange={onLanguageChange} size="sm" />
+            <StreakBadge
+              user={user}
+              streak={streak}
+              onOpenLogin={onOpenLogin}
+              onOpenSignup={onOpenSignup}
+              onOpenLeaderboard={onOpenLeaderboard}
+              onLogout={onLogout}
+            />
+          </div>
         </div>
       </header>
 
@@ -255,6 +281,7 @@ export function PracticePage({
             onBackToTenses={onBackToTenses}
             onNextLevel={nextDifficulty ? () => onDifficultyChange(nextDifficulty) : undefined}
             nextLevelLabel={nextLevelLabel}
+            onActivity={onActivity}
           />
         ) : (
           <>

@@ -4,9 +4,10 @@ import { ArrowLeft, ArrowRight, Compass, Flame, Shuffle, Sprout, X, Zap } from '
 import { LanguageSelector } from '../components/LanguageSelector';
 import { MozhiFlowLogo } from '../components/MozhiFlowLogo';
 import { MozhiMascot } from '../components/MozhiMascot';
+import { StreakBadge } from '../components/StreakBadge';
 import { getSentencesForTense } from '../data/sentences';
 import { TENSES } from '../data/tenses';
-import type { Difficulty, Language, TenseCategory, TenseMeta } from '../types';
+import type { AuthUser, Difficulty, Language, TenseCategory, TenseMeta, UserStreak } from '../types';
 
 interface TenseSelectPageProps {
   language: Language;
@@ -14,6 +15,12 @@ interface TenseSelectPageProps {
   onSelectTense: (tense: TenseMeta, difficulty: Difficulty) => void;
   onGoHome: () => void;
   onOpenTour: () => void;
+  user: AuthUser | null;
+  streak: UserStreak | null;
+  onOpenLogin: () => void;
+  onOpenSignup: () => void;
+  onOpenLeaderboard: () => void;
+  onLogout: () => void;
 }
 
 const TIME_META: Record<
@@ -209,7 +216,13 @@ export function TenseSelectPage({
   onLanguageChange,
   onSelectTense,
   onGoHome,
-  onOpenTour
+  onOpenTour,
+  user,
+  streak,
+  onOpenLogin,
+  onOpenSignup,
+  onOpenLeaderboard,
+  onLogout
 }: TenseSelectPageProps) {
   const [selectedTime, setSelectedTime] = useState<TenseCategory>('present');
   const [selectedTenseId, setSelectedTenseId] = useState<string>('simple-present');
@@ -309,7 +322,7 @@ export function TenseSelectPage({
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={onOpenTour}
@@ -326,13 +339,21 @@ export function TenseSelectPage({
             whileHover={{ rotate: 12, scale: 1.06 }}
             whileTap={{ scale: 0.94 }}
             title={isTanglish ? 'Random tense' : 'Pick a random tense'}
-            className="h-9 w-9 rounded-full grid place-items-center bg-white/80 border border-indigo-100 text-indigoDeep/70 hover:text-violetBrand shadow-sm transition-colors"
+            className="hidden sm:grid h-9 w-9 rounded-full place-items-center bg-white/80 border border-indigo-100 text-indigoDeep/70 hover:text-violetBrand shadow-sm transition-colors"
           >
             <Shuffle className="h-4 w-4" />
           </motion.button>
           <div data-tour="lang-toggle">
             <LanguageSelector language={language} onChange={onLanguageChange} size="sm" />
           </div>
+          <StreakBadge
+            user={user}
+            streak={streak}
+            onOpenLogin={onOpenLogin}
+            onOpenSignup={onOpenSignup}
+            onOpenLeaderboard={onOpenLeaderboard}
+            onLogout={onLogout}
+          />
         </div>
       </header>
 
