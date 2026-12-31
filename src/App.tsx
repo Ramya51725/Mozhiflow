@@ -3,15 +3,17 @@ import { MotionConfig, motion } from 'framer-motion';
 import { HomePage } from './pages/HomePage';
 import { PracticePage } from './pages/PracticePage';
 import { TenseSelectPage } from './pages/TenseSelectPage';
-import type { Language, Screen, TenseMeta } from './types';
+import type { Difficulty, Language, Screen, TenseMeta } from './types';
 
 export function App() {
   const [screen, setScreen] = useState<Screen>('home');
   const [language, setLanguage] = useState<Language>('english');
   const [selectedTense, setSelectedTense] = useState<TenseMeta | null>(null);
+  const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('easy');
 
-  const handleSelectTense = (tense: TenseMeta) => {
+  const handleSelectTense = (tense: TenseMeta, difficulty: Difficulty) => {
     setSelectedTense(tense);
+    setSelectedDifficulty(difficulty);
     setScreen('practice');
     window.scrollTo(0, 0);
   };
@@ -70,13 +72,15 @@ export function App() {
 
         {screen === 'practice' && selectedTense && (
           <motion.div
-            key={`practice-${selectedTense.id}`}
+            key={`practice-${selectedTense.id}-${selectedDifficulty}`}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           >
             <PracticePage
               tense={selectedTense}
+              difficulty={selectedDifficulty}
+              onDifficultyChange={setSelectedDifficulty}
               language={language}
               onLanguageChange={setLanguage}
               onBackToTenses={handleGoTenses}

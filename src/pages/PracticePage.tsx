@@ -11,27 +11,37 @@ import { ProgressIndicator } from '../components/ProgressIndicator';
 import { TamilSentenceCard } from '../components/TamilSentenceCard';
 import { getSentencesForTense, pickNextSentence } from '../data/sentences';
 import { evaluateSentence } from '../services/evaluationApi';
-import type { EvaluationResult, Language, PracticeSentence, TenseMeta } from '../types';
+import type { Difficulty, EvaluationResult, Language, PracticeSentence, TenseMeta } from '../types';
 
 interface PracticePageProps {
   tense: TenseMeta;
+  difficulty: Difficulty;
+  onDifficultyChange: (difficulty: Difficulty) => void;
   language: Language;
   onLanguageChange: (lang: Language) => void;
   onBackToTenses: () => void;
   onGoHome: () => void;
 }
 
+const LEVEL_TABS: { id: Difficulty; label: string }[] = [
+  { id: 'easy', label: 'Basic' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'hard', label: 'Hard' }
+];
+
 export function PracticePage({
   tense,
+  difficulty,
+  onDifficultyChange,
   language,
   onLanguageChange,
   onBackToTenses,
   onGoHome
 }: PracticePageProps) {
-  const totalInTense = getSentencesForTense(tense.id).length;
+  const totalInTense = getSentencesForTense(tense.id, difficulty).length;
 
   const [currentSentence, setCurrentSentence] = useState<PracticeSentence>(() =>
-    pickNextSentence(tense.id, null)
+    pickNextSentence(tense.id, null, difficulty)
   );
   const [questionNumber, setQuestionNumber] = useState(1);
   const [answer, setAnswer] = useState('');
@@ -118,7 +128,7 @@ export function PracticePage({
 
   const handleNext = () => {
     switchReqIdRef.current += 1;
-    const next = pickNextSentence(tense.id, currentSentence.id);
+    const next = pickNextSentence(tense.id, currentSentence.id, difficulty);
     setCurrentSentence(next);
     setQuestionNumber((n) => n + 1);
     setAnswer('');
@@ -148,7 +158,7 @@ export function PracticePage({
 
       {/* Distraction-Free Centered Practice Column */}
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-8 py-5 sm:py-12 space-y-5 sm:space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={onBackToTenses}
@@ -157,6 +167,33 @@ export function PracticePage({
             <ArrowLeft className="h-4 w-4" />
             <span>Back to Tenses</span>
           </button>
+
+          {/* Quick Level Switcher */}
+          <div className="inline-flex items-center p-1 rounded-xl bg-white border border-indigo-100 shadow-sm">
+            {LEVEL_TABS.map((lvl) => {
+              const active = difficulty === lvl.id;
+              return (
+                <button
+                  key={lvl.id}
+                  type="button"
+                  onClick={() => {
+                    if (lvl.id !== difficulty) onDifficultyChange(lvl.id);
+                  }}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
+                    active
+                      ? lvl.id === 'easy'
+                        ? 'bg-emerald-600 text-white'
+                        : lvl.id === 'medium'
+                          ? 'bg-violetBrand text-white'
+                          : 'bg-indigoDeep text-white'
+                      : 'text-indigoDeep/55 hover:text-indigoDeep'
+                  }`}
+                >
+                  {lvl.label}
+                </button>
+              );
+            })}
+          </div>
 
           <ProgressIndicator
             questionNumber={questionNumber}

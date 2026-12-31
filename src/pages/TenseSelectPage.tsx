@@ -1,17 +1,17 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Shuffle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Flame, Shuffle, Sprout, X, Zap } from 'lucide-react';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { MozhiFlowLogo } from '../components/MozhiFlowLogo';
 import { MozhiMascot } from '../components/MozhiMascot';
 import { getSentencesForTense } from '../data/sentences';
 import { TENSES } from '../data/tenses';
-import type { Language, TenseCategory, TenseMeta } from '../types';
+import type { Difficulty, Language, TenseCategory, TenseMeta } from '../types';
 
 interface TenseSelectPageProps {
   language: Language;
   onLanguageChange: (lang: Language) => void;
-  onSelectTense: (tense: TenseMeta) => void;
+  onSelectTense: (tense: TenseMeta, difficulty: Difficulty) => void;
   onGoHome: () => void;
 }
 
@@ -211,6 +211,7 @@ export function TenseSelectPage({
 }: TenseSelectPageProps) {
   const [selectedTime, setSelectedTime] = useState<TenseCategory>('present');
   const [selectedTenseId, setSelectedTenseId] = useState<string>('simple-present');
+  const [pendingTense, setPendingTense] = useState<TenseMeta | null>(null);
   const isTanglish = language === 'tanglish';
 
   const groupTenses = useMemo(
@@ -238,8 +239,51 @@ export function TenseSelectPage({
 
   const handleRandom = () => {
     const pick = TENSES[Math.floor(Math.random() * TENSES.length)];
-    onSelectTense(pick);
+    setPendingTense(pick);
   };
+
+  const levelOptions: {
+    id: Difficulty;
+    label: string;
+    desc: { english: string; tanglish: string };
+    icon: typeof Sprout;
+    accent: string;
+    ring: string;
+  }[] = [
+    {
+      id: 'easy',
+      label: 'Basic',
+      desc: {
+        english: 'Short, simple everyday sentences',
+        tanglish: 'Simple daily chinna sentences'
+      },
+      icon: Sprout,
+      accent: 'bg-emerald-100 text-emerald-700',
+      ring: 'hover:border-emerald-400 hover:bg-emerald-50/70'
+    },
+    {
+      id: 'medium',
+      label: 'Medium',
+      desc: {
+        english: 'Everyday & workplace conversations',
+        tanglish: 'Daily life & office sentences'
+      },
+      icon: Zap,
+      accent: 'bg-violet-100 text-violetBrand',
+      ring: 'hover:border-violet-400 hover:bg-violet-50/70'
+    },
+    {
+      id: 'hard',
+      label: 'Hard',
+      desc: {
+        english: 'Longer, challenging sentence structures',
+        tanglish: 'Konjam periya & tough sentences'
+      },
+      icon: Flame,
+      accent: 'bg-indigo-100 text-indigoMid',
+      ring: 'hover:border-indigo-400 hover:bg-indigo-50/70'
+    }
+  ];
 
   return (
     <div className="relative min-h-screen lg:h-screen lg:overflow-hidden flex flex-col">
@@ -461,7 +505,7 @@ export function TenseSelectPage({
                 <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 pt-2">
                   <motion.button
                     type="button"
-                    onClick={() => onSelectTense(activeTense)}
+                    onClick={() => setPendingTense(activeTense)}
                     whileHover={{ scale: 1.03, y: -1 }}
                     whileTap={{ scale: 0.97 }}
                     className={`w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-full font-display text-base font-bold text-white transition-colors ${theme.btn}`}
@@ -479,6 +523,94 @@ export function TenseSelectPage({
           </div>
         </div>
       </main>
+
+      {/* Level Picker Modal — Shown right after clicking Start Practice */}
+      <AnimatePresence>
+        {pendingTense && (
+          <motion.div
+            key="level-picker-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={() => setPendingTense(null)}
+            className="fixed inset-0 z-50 bg-indigoDeep/40 backdrop-blur-sm flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="level-picker-title"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.92, y: 18 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-[2rem] bg-white border border-indigo-100 shadow-2xl p-6 sm:p-7 space-y-5"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <span className={`font-display text-[11px] font-extrabold uppercase tracking-[0.18em] ${TIME_META[pendingTense.category].text}`}>
+                    {pendingTense.name}
+                  </span>
+                  <h2 id="level-picker-title" className="font-display text-2xl font-extrabold text-indigoDeep">
+                    {isTanglish ? 'Level Select Pannunga' : 'Choose Your Level'}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPendingTense(null)}
+                  aria-label="Close level picker"
+                  className="h-9 w-9 rounded-full grid place-items-center text-indigoDeep/50 hover:text-indigoDeep hover:bg-surfaceLav transition-colors"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <div className="space-y-2.5">
+                {levelOptions.map((opt) => {
+                  const Icon = opt.icon;
+                  const count = getSentencesForTense(pendingTense.id, opt.id).length;
+                  return (
+                    <motion.button
+                      key={opt.id}
+                      type="button"
+                      whileHover={{ x: 4 }}
+                      whileTap={{ scale: 0.985 }}
+                      onClick={() => {
+                        const target = pendingTense;
+                        setPendingTense(null);
+                        onSelectTense(target, opt.id);
+                      }}
+                      className={`group w-full flex items-center justify-between gap-3 p-4 rounded-2xl border-2 border-indigo-100/90 bg-white text-left transition-all ${opt.ring}`}
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className={`h-11 w-11 rounded-2xl grid place-items-center shrink-0 ${opt.accent}`}>
+                          <Icon className="h-5 w-5" strokeWidth={2.3} />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-display text-base font-extrabold text-indigoDeep">
+                            {opt.label}
+                          </div>
+                          <p className="text-xs text-indigoDeep/60 truncate">
+                            {opt.desc[language]}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-xs font-bold text-indigoDeep/45 tabular-nums">
+                          {count} Qs
+                        </span>
+                        <ArrowRight className="h-4 w-4 text-indigoDeep/35 group-hover:text-indigoDeep group-hover:translate-x-0.5 transition-all" />
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

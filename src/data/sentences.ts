@@ -1,4 +1,4 @@
-import type { PracticeSentence, TenseId } from '../types';
+import type { Difficulty, PracticeSentence, TenseId } from '../types';
 
 export const SENTENCES: PracticeSentence[] = [
   // ================= 1. SIMPLE PRESENT (10) =================
@@ -146,16 +146,21 @@ export const SENTENCES: PracticeSentence[] = [
   { id: 'fpc-10', tenseId: 'future-perfect-continuous', difficulty: 'hard', tamil: '2027 ஆம் ஆண்டில் அந்த விஞ்ஞானிகள் இந்த ஆராய்ச்சியில் ஒரு தசாப்தமாக ஈடுபட்டு வருவார்கள்.', tanglish: '2027 aam aandil andha vignaanigal indha aaraaychiyil oru thasaabdhamaaga eedupattu varuvaargal.', englishRef: 'In 2027, those scientists will have been working on this research for a decade.' }
 ];
 
-export function getSentencesForTense(tenseId: TenseId): PracticeSentence[] {
-  return SENTENCES.filter((s) => s.tenseId === tenseId);
+export function getSentencesForTense(tenseId: TenseId, difficulty?: Difficulty): PracticeSentence[] {
+  return SENTENCES.filter((s) => s.tenseId === tenseId && (!difficulty || s.difficulty === difficulty));
 }
 
 /**
- * Randomly pick a sentence for a tense without immediately repeating the previous question.
+ * Randomly pick a sentence for a tense (and optional difficulty) without immediately repeating the previous question.
  */
-export function pickNextSentence(tenseId: TenseId, previousId?: string | null): PracticeSentence {
-  const pool = getSentencesForTense(tenseId);
-  if (pool.length <= 1) return pool[0];
-  const candidates = previousId ? pool.filter((s) => s.id !== previousId) : pool;
+export function pickNextSentence(
+  tenseId: TenseId,
+  previousId?: string | null,
+  difficulty?: Difficulty
+): PracticeSentence {
+  const pool = getSentencesForTense(tenseId, difficulty);
+  const safePool = pool.length ? pool : getSentencesForTense(tenseId);
+  if (safePool.length <= 1) return safePool[0];
+  const candidates = previousId ? safePool.filter((s) => s.id !== previousId) : safePool;
   return candidates[Math.floor(Math.random() * candidates.length)];
 }

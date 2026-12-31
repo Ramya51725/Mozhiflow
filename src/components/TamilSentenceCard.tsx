@@ -8,9 +8,9 @@ interface TamilSentenceCardProps {
 }
 
 const DIFFICULTY_STYLES: Record<PracticeSentence['difficulty'], { label: string; cls: string }> = {
-  easy: { label: 'Easy', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  easy: { label: 'Basic', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   medium: { label: 'Medium', cls: 'bg-violet-50 text-violet-700 border-violet-200' },
-  hard: { label: 'Challenge', cls: 'bg-indigo-50 text-indigoMid border-indigo-200' }
+  hard: { label: 'Hard', cls: 'bg-indigo-50 text-indigoMid border-indigo-200' }
 };
 
 export function TamilSentenceCard({ sentence, language, tenseName }: TamilSentenceCardProps) {
