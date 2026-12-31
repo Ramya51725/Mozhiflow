@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, ChevronDown, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import { MozhiMascot, type MascotMood } from './MozhiMascot';
 
 export const TOUR_STORAGE_KEY = 'mozhiflow_spotlight_tour_v1';
@@ -38,7 +38,7 @@ const STEPS: SpotlightStep[] = [
     },
     speech: {
       english: 'Hey there! Welcome to MozhiFlow! First, just tap Past, Present, or Future up here to pick the time you want to practice.',
-      tamil: 'ஹாய்! MozhiFlow-க்கு அன்புடன் வரவேற்கிறோம்! முதலில் மேலே உள்ள பட்டியில் Past, Present, அல்லது Future என்பதைத் தேர்வு செய்யுங்கள்.'
+      tamil: 'வணக்கம்! MozhiFlow-க்கு அன்புடன் வரவேற்கிறோம்! முதலில் மேலே உள்ள பட்டியில் Past, Present, அல்லது Future என்பதைத் தேர்வு செய்யுங்கள்.'
     }
   },
   {
@@ -74,7 +74,7 @@ const STEPS: SpotlightStep[] = [
     },
     speech: {
       english: 'Look how simple this is! You can see the timeline, the easy formula, and a real example sentence before you start.',
-      tamil: 'இதோ பாருங்கள்! பயிற்சி தொடங்குவதற்கு முன்பே காலக்கோடு, எளிமையான சூத்திரம், மற்றும் ஒரு நல்ல உதாரண வாக்கியத்தைப் பார்க்கலாம்.'
+      tamil: 'இதோ பாருங்கள்! பயிற்சி தொடங்குவதற்கு முன்பே காலக்கோடு, எளிமையான சூத்திரம், மற்றும் ஒரு உதாரண வாக்கியத்தைப் பார்க்கலாம்.'
     }
   },
   {
@@ -92,7 +92,7 @@ const STEPS: SpotlightStep[] = [
     },
     speech: {
       english: 'Whenever you feel ready, tap Start Practice! Pick Basic, Medium, or Hard, and I will cheer you on with friendly feedback.',
-      tamil: 'நீங்கள் தயாரானதும் Start Practice பட்டனை அழுத்துங்கள்! Basic, Medium, அல்லது Hard தேர்வு செய்து ஜாலியா பயிற்சி செய்யலாம்.'
+      tamil: 'நீங்கள் தயாரானதும் Start Practice பட்டனை அழுத்துங்கள்! Basic, Medium, அல்லது Hard தேர்வு செய்து ஜாலியாக பயிற்சி செய்யலாம்.'
     }
   },
   {
@@ -115,8 +115,6 @@ const STEPS: SpotlightStep[] = [
   }
 ];
 
-const VOICE_PREF_KEY = 'mozhiflow_tour_voice_v1';
-
 interface TargetRect {
   top: number;
   left: number;
@@ -124,106 +122,21 @@ interface TargetRect {
   height: number;
 }
 
-const FEMALE_EN_HINTS = [
-  'neerja', 'aria', 'ava', 'jenny', 'emma', 'sonia', 'samantha', 'karen', 'moira',
-  'tessa', 'veena', 'heera', 'zira', 'hazel', 'susan', 'linda', 'natasha', 'libby',
-  'clara', 'victoria', 'allison', 'female'
-];
-
-const FEMALE_TA_HINTS = ['pallavi', 'kani', 'venba', 'female', 'woman', 'priya', 'ananya'];
-
-const MALE_HINTS = [
-  'david', 'mark', 'george', 'ravi', 'prabhat', 'valluvar', 'kumar', 'arjun',
-  'daniel', 'richard', 'james', 'guy', 'ryan', 'andrew', 'brian', 'christopher',
-  'eric', 'roger', 'steffan', 'william', 'connor', 'liam', 'male'
-];
-
-/**
- * Strongly prioritize warm, natural FEMALE human-like voices for BOTH English & Tamil.
- */
-function scoreVoice(v: SpeechSynthesisVoice, lang: TourVoiceLang): number {
-  const name = v.name.toLowerCase();
-  const code = v.lang.toLowerCase();
-  const matchesLang = lang === 'tamil' ? code.startsWith('ta') : code.startsWith('en');
-  if (!matchesLang) return -1;
-
-  let score = 0;
-  const isNatural = name.includes('natural') || name.includes('online') || name.includes('neural');
-  if (isNatural) score += 80;
-  if (name.includes('google')) score += 45;
-  if (name.includes('google uk english female')) score += 40;
-
-  const isKnownMale = MALE_HINTS.some((m) => new RegExp(`\\b${m}\\b`, 'i').test(name));
-  if (isKnownMale) score -= 90;
-
-  if (lang === 'english') {
-    if (FEMALE_EN_HINTS.some((f) => new RegExp(`\\b${f}\\b`, 'i').test(name))) score += 55;
-    if (code === 'en-in') score += 26;
-    else if (code === 'en-gb') score += 16;
-    else if (code === 'en-us') score += 12;
-  } else {
-    if (FEMALE_TA_HINTS.some((f) => new RegExp(`\\b${f}\\b`, 'i').test(name))) score += 70;
-    if (code === 'ta-in') score += 24;
-  }
-
-  return score;
-}
-
-function getRankedVoices(lang: TourVoiceLang): SpeechSynthesisVoice[] {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
-  const scored = window.speechSynthesis
-    .getVoices()
-    .map((v) => ({ v, s: scoreVoice(v, lang) }))
-    .filter((x) => x.s > -100 && (lang === 'tamil' ? x.v.lang.toLowerCase().startsWith('ta') : x.v.lang.toLowerCase().startsWith('en')))
-    .sort((a, b) => b.s - a.s);
-  return scored.map((x) => x.v);
-}
-
-function loadSavedVoiceUri(lang: TourVoiceLang): string {
-  try {
-    const raw = localStorage.getItem(VOICE_PREF_KEY);
-    if (!raw) return '';
-    const obj = JSON.parse(raw) as Partial<Record<TourVoiceLang, string>>;
-    return obj[lang] || '';
-  } catch {
-    return '';
-  }
-}
-
-function saveVoiceUri(lang: TourVoiceLang, uri: string) {
-  try {
-    const raw = localStorage.getItem(VOICE_PREF_KEY);
-    const obj = raw ? (JSON.parse(raw) as Record<string, string>) : {};
-    obj[lang] = uri;
-    localStorage.setItem(VOICE_PREF_KEY, JSON.stringify(obj));
-  } catch {
-    // ignore
-  }
-}
-
-function speakText(text: string, lang: TourVoiceLang, preferredUri = '') {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    const ranked = getRankedVoices(lang);
-    const chosen = (preferredUri && ranked.find((v) => v.voiceURI === preferredUri)) || ranked[0];
-
-    utter.lang = lang === 'tamil' ? 'ta-IN' : 'en-IN';
-    if (chosen) {
-      utter.voice = chosen;
-      utter.lang = chosen.lang;
-    }
-    // Warm, friendly, human female speaking cadence
-    utter.rate = lang === 'tamil' ? 0.94 : 0.96;
-    utter.pitch = lang === 'tamil' ? 1.12 : 1.09;
-    window.speechSynthesis.speak(utter);
-  } catch {
-    // ignore speech errors in unsupported browsers
-  }
-}
+// Single shared audio controller so old narration stops immediately on step/language change
+let activeAudio: HTMLAudioElement | null = null;
+let playTicket = 0;
 
 function stopSpeech() {
+  playTicket += 1;
+  if (activeAudio) {
+    try {
+      activeAudio.pause();
+      activeAudio.currentTime = 0;
+    } catch {
+      // ignore
+    }
+    activeAudio = null;
+  }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel();
@@ -233,33 +146,57 @@ function stopSpeech() {
   }
 }
 
+function fallbackBrowserSpeak(text: string, lang: TourVoiceLang) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    const utter = new SpeechSynthesisUtterance(text);
+    const voices = window.speechSynthesis.getVoices();
+    const match = voices.find((v) =>
+      lang === 'tamil'
+        ? v.lang.toLowerCase().startsWith('ta')
+        : v.lang.toLowerCase().startsWith('en') && /\b(neerja|aria|jenny|female|samantha)\b/i.test(v.name)
+    );
+    if (match) {
+      utter.voice = match;
+      utter.lang = match.lang;
+    } else {
+      utter.lang = lang === 'tamil' ? 'ta-IN' : 'en-IN';
+    }
+    utter.rate = 0.95;
+    utter.pitch = 1.1;
+    window.speechSynthesis.speak(utter);
+  } catch {
+    // ignore
+  }
+}
+
+async function speakText(text: string, lang: TourVoiceLang) {
+  stopSpeech();
+  const ticket = playTicket;
+  const url = `/api/tts?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(text)}`;
+
+  try {
+    const audio = new Audio(url);
+    activeAudio = audio;
+    audio.onerror = () => {
+      if (ticket !== playTicket) return;
+      activeAudio = null;
+      fallbackBrowserSpeak(text, lang);
+    };
+    await audio.play();
+  } catch {
+    if (ticket !== playTicket) return;
+    activeAudio = null;
+    fallbackBrowserSpeak(text, lang);
+  }
+}
+
 export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
   const [stepIdx, setStepIdx] = useState(0);
   const [voiceLang, setVoiceLang] = useState<TourVoiceLang>('english');
   const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
-  const [selectedVoiceUri, setSelectedVoiceUri] = useState('');
-  const [showVoiceMenu, setShowVoiceMenu] = useState(false);
   const [rect, setRect] = useState<TargetRect | null>(null);
   const [viewport, setViewport] = useState({ w: 1280, h: 720 });
-
-  // Refresh ranked browser voices whenever voices finish loading or voice language changes
-  useEffect(() => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    const sync = () => {
-      const ranked = getRankedVoices(voiceLang);
-      setAvailableVoices(ranked);
-      const saved = loadSavedVoiceUri(voiceLang);
-      if (saved && ranked.some((v) => v.voiceURI === saved)) {
-        setSelectedVoiceUri(saved);
-      } else {
-        setSelectedVoiceUri(ranked[0]?.voiceURI || '');
-      }
-    };
-    sync();
-    window.speechSynthesis.addEventListener?.('voiceschanged', sync);
-    return () => window.speechSynthesis.removeEventListener?.('voiceschanged', sync);
-  }, [voiceLang]);
 
   const step = STEPS[stepIdx];
   const isFirst = stepIdx === 0;
@@ -311,17 +248,17 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
     };
   }, [isOpen, step.selector, measureTarget]);
 
-  // Narrate current step automatically (uses its own EN / தமிழ் switch — does NOT touch app language!)
+  // Narrate current step automatically using /api/tts female voice (independent of app language!)
   useEffect(() => {
     if (!isOpen) return;
     if (voiceEnabled) {
       const timer = setTimeout(() => {
-        speakText(step.speech[voiceLang], voiceLang, selectedVoiceUri);
+        speakText(step.speech[voiceLang], voiceLang);
       }, 220);
       return () => clearTimeout(timer);
     }
     stopSpeech();
-  }, [isOpen, stepIdx, voiceLang, voiceEnabled, selectedVoiceUri, step.speech]);
+  }, [isOpen, stepIdx, voiceLang, voiceEnabled, step.speech]);
 
   // Stop voice on unmount
   useEffect(() => () => stopSpeech(), []);
@@ -350,7 +287,7 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
   if (!isOpen) return null;
 
   // Compute smart tooltip coordinates so Mozhi sits right next to the highlighted element without clipping
-  const tooltipW = Math.min(360, viewport.w - 24);
+  const tooltipW = Math.min(365, viewport.w - 24);
   const isMobile = viewport.w < 768;
 
   let tooltipStyle: { top?: number; bottom?: number; left: number; width: number };
@@ -366,7 +303,6 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
     const spaceRight = viewport.w - (rect.left + rect.width);
 
     if (rect.height > viewport.h * 0.35 && spaceRight > tooltipW + 30) {
-      // Place to the right of tall vertical targets (e.g. tense spine)
       tooltipStyle = {
         top: Math.max(20, Math.min(viewport.h - 290, rect.top + 12)),
         left: rect.left + rect.width + 20,
@@ -405,7 +341,6 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
 
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="spotlight-tour-title">
-      {/* Click-outside catcher (keeps spotlight smoothly visible) */}
       <div className="fixed inset-0" onClick={handleClose} />
 
       {/* Animated Glowing Spotlight Cutout that Glides to Every Real Element */}
@@ -443,20 +378,22 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
         onClick={(e) => e.stopPropagation()}
         className="fixed z-10 rounded-[1.75rem] bg-white border border-indigo-100 shadow-2xl p-4 sm:p-5 space-y-3.5"
       >
-        {/* Top Row: Step Badge + Independent EN/தமிழ் Voice Toggle + Audio Mute + Close */}
+        {/* Top Row: Step Badge + Independent EN/தமிழ் Voice Toggle + Replay + Mute + Close */}
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-extrabold uppercase tracking-widest text-violetBrand bg-violet-50 px-2.5 py-1 rounded-full">
             {stepIdx + 1} / {STEPS.length}
           </span>
 
           <div className="flex items-center gap-1.5">
-            {/* Independent Tour Voice Language (does NOT change app's practice toggle!) */}
             <div className="inline-flex p-0.5 rounded-xl bg-surfaceLav border border-indigo-100">
               {(['english', 'tamil'] as TourVoiceLang[]).map((vl) => (
                 <button
                   key={vl}
                   type="button"
-                  onClick={() => setVoiceLang(vl)}
+                  onClick={() => {
+                    setVoiceEnabled(true);
+                    setVoiceLang(vl);
+                  }}
                   className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition-colors ${
                     voiceLang === vl
                       ? 'bg-indigoDeep text-white'
@@ -471,12 +408,25 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
             <button
               type="button"
               onClick={() => {
+                setVoiceEnabled(true);
+                speakText(step.speech[voiceLang], voiceLang);
+              }}
+              title="Replay voice"
+              aria-label="Replay tour voice"
+              className="h-7 w-7 rounded-full grid place-items-center bg-surfaceLav text-indigoDeep/65 hover:text-violetBrand transition-colors"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
                 if (voiceEnabled) {
                   stopSpeech();
                   setVoiceEnabled(false);
                 } else {
                   setVoiceEnabled(true);
-                  speakText(step.speech[voiceLang], voiceLang, selectedVoiceUri);
+                  speakText(step.speech[voiceLang], voiceLang);
                 }
               }}
               title={voiceEnabled ? 'Mute voice' : 'Play voice'}
@@ -485,20 +435,6 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
             >
               {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
             </button>
-
-            {availableVoices.length > 1 && (
-              <button
-                type="button"
-                onClick={() => setShowVoiceMenu((s) => !s)}
-                title="Change voice"
-                aria-label="Change narrator voice"
-                className={`h-7 px-1.5 rounded-full inline-flex items-center gap-0.5 text-[10px] font-bold transition-colors ${
-                  showVoiceMenu ? 'bg-violet-100 text-violetBrand' : 'bg-surfaceLav text-indigoDeep/65 hover:text-violetBrand'
-                }`}
-              >
-                <ChevronDown className="h-3.5 w-3.5" />
-              </button>
-            )}
 
             <button
               type="button"
@@ -510,32 +446,6 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
             </button>
           </div>
         </div>
-
-        {/* Optional Compact Voice Selector */}
-        {showVoiceMenu && availableVoices.length > 1 && (
-          <div className="rounded-xl bg-surfaceLav border border-indigo-100 p-2">
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-indigoDeep/45 mb-1">
-              {voiceLang === 'tamil' ? 'தமிழ் குரல் தேர்வு' : 'Pick Narrator Voice'}
-            </label>
-            <select
-              value={selectedVoiceUri}
-              onChange={(e) => {
-                const uri = e.target.value;
-                setSelectedVoiceUri(uri);
-                saveVoiceUri(voiceLang, uri);
-                setVoiceEnabled(true);
-                speakText(step.speech[voiceLang], voiceLang, uri);
-              }}
-              className="w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-medium text-indigoDeep focus:outline-none focus:ring-2 focus:ring-violetBrand/30"
-            >
-              {availableVoices.slice(0, 12).map((v) => (
-                <option key={v.voiceURI} value={v.voiceURI}>
-                  {v.name.replace(/Microsoft |Online \(Natural\) /g, '')} ({v.lang})
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
 
         {/* Mascot + Message */}
         <AnimatePresence mode="wait">
@@ -589,7 +499,6 @@ export function WelcomeTour({ isOpen, onClose }: WelcomeTourProps) {
             </button>
           )}
 
-          {/* Tiny step dots */}
           <div className="flex items-center gap-1">
             {STEPS.map((s, i) => (
               <span

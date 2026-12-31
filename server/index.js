@@ -8,6 +8,7 @@ import {
   getOpenRouterModel,
   isOpenRouterConfigured
 } from './openRouterService.js';
+import { synthesizeSpeechBuffer } from './ttsService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -51,6 +52,24 @@ app.get('/api/health', (_req, res) => {
     configured: isOpenRouterConfigured(),
     model: getOpenRouterModel()
   });
+});
+
+// Friendly female voice TTS endpoint for both Tamil & Indian English (works on all browsers!)
+app.get('/api/tts', async (req, res) => {
+  const text = String(req.query?.text || '').trim();
+  const lang = req.query?.lang === 'tamil' ? 'tamil' : 'english';
+  if (!text) {
+    return res.status(400).json({ error: 'MISSING_TEXT', message: 'Query param "text" is required.' });
+  }
+  try {
+    const audioBuffer = await synthesizeSpeechBuffer(text, lang);
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    return res.status(200).send(audioBuffer);
+  } catch (err) {
+    console.error('[MozhiFlow TTS]', err.message);
+    return res.status(err.status || 502).json({ error: 'TTS_FAILED', message: 'Could not generate audio.' });
+  }
 });
 
 // Secure OpenRouter evaluation endpoint
