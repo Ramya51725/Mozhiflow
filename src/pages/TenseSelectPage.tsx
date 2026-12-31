@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Flame, Shuffle, Sprout, X, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Flame, HelpCircle, Shuffle, Sprout, X, Zap } from 'lucide-react';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { MozhiFlowLogo } from '../components/MozhiFlowLogo';
 import { MozhiMascot } from '../components/MozhiMascot';
@@ -13,6 +13,7 @@ interface TenseSelectPageProps {
   onLanguageChange: (lang: Language) => void;
   onSelectTense: (tense: TenseMeta, difficulty: Difficulty) => void;
   onGoHome: () => void;
+  onOpenTour: () => void;
 }
 
 const TIME_META: Record<
@@ -207,7 +208,8 @@ export function TenseSelectPage({
   language,
   onLanguageChange,
   onSelectTense,
-  onGoHome
+  onGoHome,
+  onOpenTour
 }: TenseSelectPageProps) {
   const [selectedTime, setSelectedTime] = useState<TenseCategory>('present');
   const [selectedTenseId, setSelectedTenseId] = useState<string>('simple-present');
@@ -307,7 +309,16 @@ export function TenseSelectPage({
           </button>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenTour}
+            title={isTanglish ? 'App tour paarunga' : 'Take app tour'}
+            aria-label="Open guided tour"
+            className="h-9 w-9 rounded-full grid place-items-center bg-white/80 border border-indigo-100 text-indigoDeep/65 hover:text-violetBrand shadow-sm transition-colors"
+          >
+            <HelpCircle className="h-4 w-4" />
+          </button>
           <motion.button
             type="button"
             onClick={handleRandom}

@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, HelpCircle, Sparkles } from 'lucide-react';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { MozhiFlowLogo } from '../components/MozhiFlowLogo';
 import { MozhiMascot } from '../components/MozhiMascot';
@@ -9,9 +9,10 @@ interface HomePageProps {
   language: Language;
   onLanguageChange: (lang: Language) => void;
   onStart: () => void;
+  onOpenTour: () => void;
 }
 
-export function HomePage({ language, onLanguageChange, onStart }: HomePageProps) {
+export function HomePage({ language, onLanguageChange, onStart, onOpenTour }: HomePageProps) {
   const isTanglish = language === 'tanglish';
 
   return (
@@ -19,7 +20,18 @@ export function HomePage({ language, onLanguageChange, onStart }: HomePageProps)
       {/* Minimal Header */}
       <header className="w-full max-w-6xl mx-auto px-4 sm:px-8 py-4 sm:py-6 flex items-center justify-between gap-2 sm:gap-4">
         <MozhiFlowLogo size="sm" />
-        <LanguageSelector language={language} onChange={onLanguageChange} size="sm" />
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenTour}
+            title={isTanglish ? 'App tour paarunga' : 'Take app tour'}
+            aria-label="Open guided tour"
+            className="h-8 w-8 sm:h-9 sm:w-9 rounded-full grid place-items-center bg-white/85 border border-indigo-100 text-indigoDeep/60 hover:text-violetBrand shadow-sm transition-colors"
+          >
+            <HelpCircle className="h-4 w-4" />
+          </button>
+          <LanguageSelector language={language} onChange={onLanguageChange} size="sm" />
+        </div>
       </header>
 
       {/* Hero Content */}

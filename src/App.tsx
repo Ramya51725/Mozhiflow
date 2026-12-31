@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MotionConfig, motion } from 'framer-motion';
+import { TOUR_STORAGE_KEY, WelcomeTour } from './components/WelcomeTour';
 import { HomePage } from './pages/HomePage';
 import { PracticePage } from './pages/PracticePage';
 import { TenseSelectPage } from './pages/TenseSelectPage';
@@ -10,6 +11,27 @@ export function App() {
   const [language, setLanguage] = useState<Language>('english');
   const [selectedTense, setSelectedTense] = useState<TenseMeta | null>(null);
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('easy');
+  const [isTourOpen, setIsTourOpen] = useState(false);
+
+  // Auto-open the animated tour once for first-time visitors
+  useEffect(() => {
+    try {
+      if (!localStorage.getItem(TOUR_STORAGE_KEY)) {
+        setIsTourOpen(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleCloseTour = () => {
+    setIsTourOpen(false);
+    try {
+      localStorage.setItem(TOUR_STORAGE_KEY, '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const handleSelectTense = (tense: TenseMeta, difficulty: Difficulty) => {
     setSelectedTense(tense);
@@ -50,6 +72,7 @@ export function App() {
               language={language}
               onLanguageChange={setLanguage}
               onStart={handleGoTenses}
+              onOpenTour={() => setIsTourOpen(true)}
             />
           </motion.div>
         )}
@@ -66,6 +89,7 @@ export function App() {
               onLanguageChange={setLanguage}
               onSelectTense={handleSelectTense}
               onGoHome={handleGoHome}
+              onOpenTour={() => setIsTourOpen(true)}
             />
           </motion.div>
         )}
@@ -88,6 +112,14 @@ export function App() {
             />
           </motion.div>
         )}
+
+        {/* Animated First-Time Welcome Tour */}
+        <WelcomeTour
+          isOpen={isTourOpen}
+          language={language}
+          onLanguageChange={setLanguage}
+          onClose={handleCloseTour}
+        />
       </div>
     </MotionConfig>
   );
