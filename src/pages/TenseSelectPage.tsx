@@ -349,13 +349,8 @@ export function TenseSelectPage({
                       type="button"
                       role="option"
                       aria-selected={isActive}
-                      onMouseEnter={() => setSelectedTenseId(tense.id)}
-                      onFocus={() => setSelectedTenseId(tense.id)}
-                      onClick={() => {
-                        if (isActive) onSelectTense(tense);
-                        else setSelectedTenseId(tense.id);
-                      }}
-                      whileHover={{ x: 6 }}
+                      onClick={() => setSelectedTenseId(tense.id)}
+                      whileHover={{ x: 4 }}
                       transition={{ type: 'spring', stiffness: 400, damping: 26 }}
                       className="group w-full text-left py-2.5 sm:py-4 pl-3 sm:pl-4 pr-1 flex items-center justify-between gap-3 focus:outline-none"
                     >
@@ -385,17 +380,11 @@ export function TenseSelectPage({
                         </div>
                       </div>
 
-                      {isActive ? (
-                        <span className={`lg:hidden text-[11px] font-bold px-3 py-1 rounded-full shrink-0 ${theme.bgPill}`}>
-                          Go →
-                        </span>
-                      ) : null}
-
                       <ArrowRight
-                        className={`hidden lg:block h-5 w-5 shrink-0 transition-all ${
+                        className={`h-5 w-5 shrink-0 transition-all ${
                           isActive
                             ? `${theme.text} opacity-100 translate-x-0`
-                            : 'opacity-0 -translate-x-2 group-hover:opacity-60 group-hover:translate-x-0 text-indigoDeep'
+                            : 'opacity-0 -translate-x-2 text-indigoDeep'
                         }`}
                       />
                     </motion.button>
